@@ -88,7 +88,7 @@ type Flight struct {
 	Player                                               Point
 	Bank                                                 int
 	Ticks, Hit                                           int
-	Alternate                                            bool
+	activeAccessory                                      int
 	Status                                               Status
 	Enemies                                              []Enemy
 	Bullets                                              []Bullet
@@ -174,7 +174,7 @@ func (f *Flight) Step(input Input) {
 		f.Hit--
 	}
 	if input.Switch {
-		f.Alternate = !f.Alternate
+		f.cycleAccessory()
 	}
 	velocity := Point{input.X, input.Y}
 	if math.Hypot(input.X, input.Y) > 1 {
@@ -235,6 +235,36 @@ func sign(x int) int {
 	return 0
 }
 
+// Accessory returns the selected weapon's 1-based ID; zero means no accessory.
+func (f *Flight) Accessory() int {
+	if id := f.Ship.Accessories[f.activeAccessory]; id != 0 {
+		return id
+	}
+	for _, id := range f.Ship.Accessories {
+		if id != 0 {
+			return id
+		}
+	}
+	return 0
+}
+
+func (f *Flight) cycleAccessory() {
+	current := f.Accessory()
+	for i, id := range f.Ship.Accessories {
+		if id != current {
+			continue
+		}
+		for step := 1; step < len(f.Ship.Accessories); step++ {
+			next := (i + step) % len(f.Ship.Accessories)
+			if f.Ship.Accessories[next] != 0 {
+				f.activeAccessory = next
+				return
+			}
+		}
+		return
+	}
+}
+
 func (f *Flight) playerFire(fire bool) {
 	for i := range f.cooldown {
 		if f.cooldown[i] > 0 {
@@ -244,10 +274,9 @@ func (f *Flight) playerFire(fire bool) {
 	if !fire {
 		return
 	}
-	loadout := f.Ship.Guns[:]
-	if f.Alternate && f.Ship.Accessories != [3]int{} {
-		loadout = f.Ship.Accessories[:]
-	}
+	var loadout [6]int
+	copy(loadout[:], f.Ship.Guns[:])
+	loadout[5] = f.Accessory()
 	for _, id := range loadout {
 		if id == 0 || f.cooldown[id-1] > 0 {
 			continue
@@ -391,11 +420,20 @@ func (f *Flight) enemyFire(e *Enemy) {
 }
 
 func enemyHit(e *Enemy, p Point, r float64) bool {
+	radii := enemyRadii[e.Hull]
 	if e.Boss {
-		x, y := (p.X-e.Pos.X)/(86+r), (p.Y-e.Pos.Y)/(47+r)
-		return x*x+y*y < 1
+		radii = Point{86, 47}
+	} else if e.Meteor {
+		radii = Point{16, 16}
 	}
-	return touching(e.Pos, p, r+16)
+	x, y := (p.X-e.Pos.X)/(radii.X+r), (p.Y-e.Pos.Y)/(radii.Y+r)
+	return x*x+y*y < 1
+}
+
+// Approximate the opaque area of each original enemy sprite, excluding thin wings.
+var enemyRadii = [10]Point{
+	{20, 25}, {29, 13}, {18, 30}, {19, 22}, {11, 9},
+	{12, 20}, {24, 27}, {14, 14}, {26, 22}, {37, 25},
 }
 
 func (f *Flight) damage(damage int) {

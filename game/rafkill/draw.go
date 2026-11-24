@@ -267,8 +267,8 @@ func (g *game) drawFlight(dst, bg *ebiten.Image, w *sim.Flight, paused bool) {
 	bar(dst, 68, 26, 110, w.Ship.Shield, w.Ship.MaxShield(), cyan)
 	centered(dst, fmt.Sprintf("SECTOR %02d / %02d", w.Ship.Stage, sim.StageCount), 320, 7, 16, amber)
 	bank := "PRIMARY"
-	if w.Alternate && w.Ship.Accessories != [3]int{} {
-		bank = "ACCESSORIES"
+	if id := w.Accessory(); id != 0 {
+		bank = "AUX: " + sim.Weapons[id-1].Name
 	}
 	centered(dst, bank, 320, 25, 11, subdued)
 	drawLabel(dst, fmt.Sprintf("%d CR", w.Ship.Credits), 627, 10, 17, paper, text.AlignEnd)

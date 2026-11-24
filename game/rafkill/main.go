@@ -13,6 +13,7 @@ import (
 	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/hajimehoshi/ebiten/v2/inpututil"
 	data "github.com/kazzmir/rafkill"
+	"github.com/kazzmir/rafkill/game/rafkill/internal/checkpoint"
 	"github.com/kazzmir/rafkill/game/rafkill/internal/sim"
 	"github.com/kazzmir/rafkill/lib/coroutine"
 )
@@ -47,6 +48,7 @@ func main() {
 	ebiten.SetWindowTitle("Rafkill")
 	ebiten.SetWindowSize(960, 720)
 	ebiten.SetWindowResizingMode(ebiten.WindowResizingModeEnabled)
+	ebiten.SetCursorMode(ebiten.CursorModeHidden)
 	ebiten.SetFullscreen(*fullscreen)
 	err = ebiten.RunGame(g)
 	g.loop.Stop()
@@ -73,7 +75,7 @@ func newGame(path string, mute, background bool) (*game, error) {
 		return nil, err
 	}
 	if path != "" {
-		g.checkpoint, err = readCheckpoint(path)
+		g.checkpoint, err = checkpoint.Read(path)
 		if err != nil && !errors.Is(err, os.ErrNotExist) {
 			log.Printf("continue: %v", err)
 			g.notice = "Could not read checkpoint"
@@ -139,7 +141,7 @@ func (g *game) save(s sim.Ship) {
 	if g.savePath == "" {
 		return
 	}
-	if err := writeCheckpoint(g.savePath, s); err != nil {
+	if err := checkpoint.Write(g.savePath, s); err != nil {
 		log.Printf("saving: %v", err)
 		g.notice = "Could not write checkpoint"
 	}
@@ -164,7 +166,7 @@ func (g *game) title(yield coroutine.YieldFunc) (*sim.Ship, bool, error) {
 	if g.checkpoint != nil {
 		choice = 0
 	}
-	g.audio.song(5)
+	g.audio.song(0)
 	g.draw = func(dst *ebiten.Image) { g.drawTitle(dst, choice) }
 	for {
 		if err := yield(); err != nil {
@@ -202,7 +204,7 @@ func (g *game) title(yield coroutine.YieldFunc) (*sim.Ship, bool, error) {
 			}
 			g.draw = func(dst *ebiten.Image) { g.drawTitle(dst, choice) }
 		case 4:
-			if err := g.message(yield, "FLIGHT MANUAL", []string{"Arrows, WASD or numpad: steer", "Space / Enter: fire    Alt: switch weapon bank", "P / Esc: pause    F11: fullscreen", "Clear whole formations for bonus pickups.", "Spend credits between stages to upgrade your ship."}); err != nil {
+			if err := g.message(yield, "FLIGHT MANUAL", []string{"Arrows, WASD or numpad: steer", "Space / Enter: fire    Alt: cycle accessory", "P / Esc: pause    F11: fullscreen", "Clear whole formations for bonus pickups.", "Spend credits between stages to upgrade your ship."}); err != nil {
 				return nil, false, err
 			}
 			g.draw = func(dst *ebiten.Image) { g.drawTitle(dst, choice) }
@@ -268,7 +270,8 @@ func (g *game) campaign(yield coroutine.YieldFunc, s sim.Ship, visitShop bool) e
 			continue
 		}
 		if result.Stage == sim.StageCount {
-			g.audio.song(5)
+			g.audio.song(0)
+			g.draw = g.drawTitleBackdrop
 			return g.message(yield, "CAMPAIGN COMPLETE", []string{fmt.Sprintf("All eight sectors cleared.  Credits: %d", result.Credits), "Your last checkpoint is available from the title."})
 		}
 		result.Stage++
@@ -284,7 +287,7 @@ func (g *game) fly(yield coroutine.YieldFunc, s sim.Ship) (sim.Ship, bool, error
 	}
 	defer bg.Deallocate()
 	w := sim.NewFlight(s, g.levels[s.Stage-1], rand.Uint64())
-	g.audio.song((s.Stage-1)%4 + 1)
+	g.audio.song((s.Stage-1)%5 + 1)
 	g.audio.play(fightSFX, .4)
 	pause := false
 	g.draw = func(dst *ebiten.Image) { g.drawFlight(dst, bg, w, pause) }

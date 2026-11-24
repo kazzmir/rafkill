@@ -1,4 +1,5 @@
-package main
+// Package checkpoint persists validated campaign state between missions.
+package checkpoint
 
 import (
 	"encoding/json"
@@ -14,7 +15,7 @@ type checkpoint struct {
 	Ship    sim.Ship
 }
 
-func readCheckpoint(path string) (*sim.Ship, error) {
+func Read(path string) (*sim.Ship, error) {
 	b, err := os.ReadFile(path)
 	if err != nil {
 		return nil, err
@@ -47,7 +48,7 @@ func readCheckpoint(path string) (*sim.Ship, error) {
 	return &s, nil
 }
 
-func writeCheckpoint(path string, s sim.Ship) error {
+func Write(path string, s sim.Ship) error {
 	dir := filepath.Dir(path)
 	if err := os.MkdirAll(dir, 0700); err != nil {
 		return err

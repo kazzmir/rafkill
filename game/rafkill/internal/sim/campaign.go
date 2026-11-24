@@ -95,13 +95,13 @@ const WeaponCount = 20
 
 // Slot 5 is the independent accessory bank, selected with Alt.
 var Weapons = [WeaponCount]Weapon{
-	{"Machine Gun", 0, 23500, Machine, 10, 12}, {"Circle Gun", 0, 27000, Swirl, 8, 14},
-	{"Spread Gun", 0, 31500, Spread, 9, 19}, {"Angle Gun", 0, 34500, Arc, 12, 20},
+	{"Machine Gun", 0, 23500, Machine, 10, 12}, {"Radix Gun", 0, 25000, Swirl, 8, 14},
+	{"Spread Gun", 0, 31500, Spread, 9, 19}, {"Taurus Gun", 0, 145000, Arc, 25, 20},
 	{"Beam", 1, 36300, Beam, 21, 16}, {"Mini Missile", 1, 31000, Seeker, 17, 25},
-	{"Shatter Gun", 1, 39500, Spread, 13, 24}, {"Yehat Gun", 1, 48000, Pulse, 25, 22},
-	{"Arc Gun", 2, 32000, Arc, 14, 18}, {"Laser", 2, 36000, Beam, 30, 19}, {"Sticky Gun", 2, 48000, Pulse, 32, 28},
+	{"Shatter Gun", 1, 38000, Spread, 13, 24}, {"Yehat Gun", 1, 180000, Pulse, 55, 22},
+	{"Arc", 2, 43000, Arc, 14, 18}, {"Laser", 2, 36000, Beam, 30, 19}, {"Sticky Bomb", 2, 350000, Pulse, 105, 28},
 	{"Missile", 3, 45000, Missile, 55, 30}, {"Pulse", 3, 56000, Pulse, 45, 24},
-	{"Find Gun", 4, 38500, Seeker, 35, 19}, {"Follow Gun", 4, 60000, Missile, 65, 25}, {"Tractor Beam", 4, 405000, Beam, 105, 15},
+	{"Find Gun", 4, 38500, Seeker, 35, 19}, {"Tracker", 4, 40000, Missile, 65, 25}, {"Tractor Beam", 4, 405000, Beam, 105, 15},
 	{"Saber Gun", 5, 285000, Saber, 130, 28}, {"Swirl Gun", 5, 92450, Swirl, 29, 21},
 	{"Iron Chain", 5, 65500, Chain, 34, 24}, {"Massive Gun", 5, 43000, Pulse, 44, 29},
 }

@@ -55,7 +55,7 @@ func shopRows(s *sim.Ship, tab int) []shopRow {
 }
 
 func (g *game) shop(yield coroutine.YieldFunc, s *sim.Ship) (bool, error) {
-	g.audio.song(5)
+	g.audio.song(0)
 	tab, row, tick := 0, 0, 0
 	status := "Fit your ship before the next sortie."
 	g.draw = func(dst *ebiten.Image) { g.drawShop(dst, s, tab, row, tick, status) }

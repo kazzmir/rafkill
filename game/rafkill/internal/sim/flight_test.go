@@ -77,6 +77,19 @@ func TestDamageAndBossCompletion(t *testing.T) {
 	}
 }
 
+func TestAccessoryCyclesWithoutDisablingPrimary(t *testing.T) {
+	w := flight(t)
+	w.Ship.Accessories = [3]int{18, 0, 20}
+	w.Step(Input{Fire: true, Switch: true})
+	if w.Accessory() != 20 || len(w.Bullets) != 3 {
+		t.Fatal("expected the machine gun's two rounds and one accessory projectile")
+	}
+	w.Step(Input{Switch: true})
+	if w.Accessory() != 18 {
+		t.Fatal("accessory selection did not skip empty slots")
+	}
+}
+
 func TestLoadoutAndRepair(t *testing.T) {
 	s := NewShip(2)
 	s.Credits = 1000000

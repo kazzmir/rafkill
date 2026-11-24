@@ -12,8 +12,7 @@ import (
 	"github.com/hajimehoshi/ebiten/v2/audio"
 	data "github.com/kazzmir/rafkill"
 	"github.com/kazzmir/rafkill/game/rafkill/internal/assets"
-	"github.com/quasilyte/xm"
-	"github.com/quasilyte/xm/xmfile"
+	"github.com/kazzmir/rafkill/game/rafkill/internal/tracker"
 )
 
 const (
@@ -114,7 +113,7 @@ type mixer struct {
 }
 
 func loadMixer(disabled bool) (*mixer, error) {
-	m := &mixer{muted: disabled}
+	m := &mixer{muted: disabled, track: -1}
 	if disabled {
 		return m, nil
 	}
@@ -126,7 +125,7 @@ func loadMixer(disabled bool) (*mixer, error) {
 	if err != nil {
 		return nil, err
 	}
-	m.ctx = audio.NewContext(44100)
+	m.ctx = audio.NewContext(tracker.SampleRate)
 	m.clips = make([][]byte, len(objects))
 	for i, obj := range objects {
 		if obj.Kind == "SAMP" {
@@ -134,7 +133,7 @@ func loadMixer(disabled bool) (*mixer, error) {
 			if err != nil {
 				return nil, err
 			}
-			m.clips[i], err = io.ReadAll(audio.ResampleReader(bytes.NewReader(pcm), int64(len(pcm)), hz, 44100))
+			m.clips[i], err = io.ReadAll(audio.ResampleReader(bytes.NewReader(pcm), int64(len(pcm)), hz, tracker.SampleRate))
 			if err != nil {
 				return nil, err
 			}
@@ -179,25 +178,8 @@ func (m *mixer) song(track int) {
 	}
 }
 
-func decodeSong(track int) (*xm.Stream, error) {
-	buf, err := data.Files.ReadFile(fmt.Sprintf("music/song%d.xm", track))
-	if err != nil {
-		return nil, err
-	}
-	module, err := xmfile.NewParser(xmfile.ParserConfig{}).ParseFromBytes(buf)
-	if err != nil {
-		return nil, err
-	}
-	stream := xm.NewStream()
-	if err = stream.LoadModule(module, xm.LoadModuleConfig{}); err != nil {
-		return nil, err
-	}
-	stream.SetLooping(true)
-	return stream, nil
-}
-
 func (m *mixer) openSong(track int) error {
-	stream, err := decodeSong(track)
+	stream, err := tracker.Open(track)
 	if err != nil {
 		return err
 	}
