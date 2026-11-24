@@ -110,7 +110,7 @@ func (session *game) message(yield coroutine.YieldFunc, title string, lines []st
 		if err := yield(); err != nil {
 			return err
 		}
-		if accept() || pressed(ebiten.KeyEscape) {
+		if accept() || escapePressed() {
 			return nil
 		}
 	}

@@ -22,6 +22,7 @@ sudo apt install gcc libc6-dev libasound2-dev libgl1-mesa-dev \
 - **Space**, **Enter**, or **numpad Enter** — fire.
 - **Alt** — cycle equipped accessories without disabling your primary guns.
 - **P** or **Esc** — pause or resume. Press **Q** while paused to abort the sortie and return to the hangar.
+- **Caps Lock** — same as **Esc** everywhere, including quitting from the title screen.
 - **F11** — toggle fullscreen.
 
 Use **↑/↓** and **Enter** in menus. In the hangar, **←/→** changes equipment category, **Enter** buys or upgrades, **Delete** sells eligible weapons, and **L** launches. Clear whole formations for extra pickups and spend the credits you earn on repairs, weapons, and hulls.

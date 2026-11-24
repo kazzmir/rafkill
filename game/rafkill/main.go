@@ -114,7 +114,8 @@ func held(keys ...ebiten.Key) bool {
 	}
 	return false
 }
-func accept() bool { return pressed(ebiten.KeyEnter, ebiten.KeyNumpadEnter, ebiten.KeySpace) }
+func accept() bool        { return pressed(ebiten.KeyEnter, ebiten.KeyNumpadEnter, ebiten.KeySpace) }
+func escapePressed() bool { return pressed(ebiten.KeyEscape, ebiten.KeyCapsLock) }
 func axis(positive, negative bool) float64 {
 	var direction float64
 	if positive {
@@ -172,7 +173,7 @@ func (session *game) title(yield coroutine.YieldFunc) (*sim.Ship, bool, error) {
 		if err := yield(); err != nil {
 			return nil, false, err
 		}
-		if pressed(ebiten.KeyEscape) {
+		if escapePressed() {
 			return nil, false, ebiten.Termination
 		}
 		if direction := navigation(); direction != 0 {
@@ -204,7 +205,7 @@ func (session *game) title(yield coroutine.YieldFunc) (*sim.Ship, bool, error) {
 			}
 			session.draw = func(dst *ebiten.Image) { session.drawTitle(dst, choice) }
 		case 4:
-			if err := session.message(yield, "FLIGHT MANUAL", []string{"Arrows, WASD or numpad: steer", "Space / Enter: fire    Alt: cycle accessory", "P / Esc: pause    F11: fullscreen", "Clear whole formations for bonus pickups.", "Spend credits between stages to upgrade your ship."}); err != nil {
+			if err := session.message(yield, "FLIGHT MANUAL", []string{"Arrows, WASD or numpad: steer", "Space / Enter: fire    Alt: cycle accessory", "P / Esc / Caps Lock: pause    F11: fullscreen", "Clear whole formations for bonus pickups.", "Spend credits between stages to upgrade your ship."}); err != nil {
 				return nil, false, err
 			}
 			session.draw = func(dst *ebiten.Image) { session.drawTitle(dst, choice) }
@@ -226,7 +227,7 @@ func (session *game) options(yield coroutine.YieldFunc) error {
 		if err := yield(); err != nil {
 			return err
 		}
-		if pressed(ebiten.KeyEscape) {
+		if escapePressed() {
 			return nil
 		}
 		choice = wrap(choice+navigation(), 3)
@@ -295,7 +296,7 @@ func (session *game) fly(yield coroutine.YieldFunc, ship sim.Ship) (sim.Ship, bo
 		if err := yield(); err != nil {
 			return ship, false, err
 		}
-		if pressed(ebiten.KeyP, ebiten.KeyEscape) {
+		if pressed(ebiten.KeyP) || escapePressed() {
 			pause = !pause
 			continue
 		}

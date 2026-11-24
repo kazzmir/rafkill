@@ -64,7 +64,7 @@ func (session *game) shop(yield coroutine.YieldFunc, ship *sim.Ship) (bool, erro
 			return false, err
 		}
 		tick++
-		if pressed(ebiten.KeyEscape) {
+		if escapePressed() {
 			return false, nil
 		}
 		if pressed(ebiten.KeyL) {
