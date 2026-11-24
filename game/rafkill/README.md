@@ -1,6 +1,6 @@
 # Rafkill (Go edition)
 
-From the repository root, with Go 1.24 or later:
+From the repository root, with Go 1.26 or later:
 
 ```sh
 go run ./game/rafkill
