@@ -1,0 +1,39 @@
+# Rafkill (Go edition)
+
+From the repository root, with Go 1.24 or later:
+
+```sh
+go run ./game/rafkill
+# Or build a standalone executable:
+go build -o /tmp/rafkill-go ./game/rafkill
+```
+
+The executable embeds the original art, level rules, sound effects, and MOD/XM music. It can run from any directory and does not need Allegro or the C++ build. On Debian/Ubuntu, install the Ebitengine build prerequisites with:
+
+```sh
+sudo apt install gcc libc6-dev libasound2-dev libgl1-mesa-dev \
+  libx11-dev libxcursor-dev libxi-dev libxinerama-dev libxrandr-dev \
+  libxxf86vm-dev libglfw3-dev
+```
+
+## Controls
+
+- **Arrow keys**, **WASD**, or **numpad 2/4/6/8** — steer. **X** also moves down.
+- **Space**, **Enter**, or **numpad Enter** — fire.
+- **Alt** — cycle equipped accessories without disabling your primary guns.
+- **P** or **Esc** — pause or resume. Press **Q** while paused to abort the sortie and return to the hangar.
+- **F11** — toggle fullscreen.
+
+Use **↑/↓** and **Enter** in menus. In the hangar, **←/→** changes equipment category, **Enter** buys or upgrades, **Delete** sells eligible weapons, and **L** launches. Clear whole formations for extra pickups and spend the credits you earn on repairs, weapons, and hulls.
+
+The game saves at the start of a campaign, after purchases or sales, and after clearing a sector. **Continue** starts in the hangar before the saved sector. The default path is `rafkill/checkpoint.json` under your user config directory. Pass `-save PATH` to use a separate file, `-save ''` to keep only an in-memory checkpoint, `-mute` to skip audio initialization, or `-l` to disable terrain.
+
+## Implementation
+
+This is a gameplay port, not a binary-compatible recreation. It uses the original eight `.lev` rule sets and ship sprites, but rebalances the weapons, enemy patterns, and collision shapes, and adds a guardian at the end of each sector. The Go edition has its own checkpoint format and does not import legacy `.rap` saves.
+
+`lib/coroutine`, based on the Master of Magic helper, lets the title, flight, and hangar own their local update loops. Each loop yields to Ebitengine between ticks. The simulation, asset decoders, save format, and tracker streaming have headless tests:
+
+```sh
+go test ./...
+```

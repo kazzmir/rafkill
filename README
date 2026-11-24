@@ -1,5 +1,8 @@
 Rafkill
 
+Go edition: run `go run ./game/rafkill`. See game/rafkill/README.md.
+The instructions below are for the original C++ edition.
+
 INSTALL: Read INSTALL
 
 Game is built to run at 25 fps, but if you need more, look at the following parameters.
