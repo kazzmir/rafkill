@@ -190,9 +190,17 @@ func PCK(src []byte, first, last color.RGBA) (*image.RGBA, error) {
 	for i := range palette {
 		palette[i] = [4]byte{mix(first.R, last.R, i), mix(first.G, last.G, i), mix(first.B, last.B, i), 255}
 	}
+	previous := 0
 	for at := 0; at < Width*Height; {
 		if len(src) == 0 {
-			return nil, io.ErrUnexpectedEOF
+			// The shipped PCKs omit between one and ten final pixels.
+			if Width*Height-at > 10 {
+				return nil, io.ErrUnexpectedEOF
+			}
+			for ; at < Width*Height; at++ {
+				copy(img.Pix[at*4:], palette[previous][:])
+			}
+			break
 		}
 		n, index := 1, int(src[0])-128
 		src = src[1:]
@@ -207,6 +215,7 @@ func PCK(src []byte, first, last color.RGBA) (*image.RGBA, error) {
 		if index >= 128 || n > Width*Height-at {
 			return nil, fmt.Errorf("invalid PCK run")
 		}
+		previous = index
 		for range n {
 			copy(img.Pix[at*4:], palette[index][:])
 			at++
