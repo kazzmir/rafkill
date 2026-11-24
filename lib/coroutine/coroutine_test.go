@@ -10,17 +10,17 @@ import (
 func TestCoroutine1(testing *testing.T) {
     var data []int
 
-    v1 := func(yield YieldFunc) error {
-        // fmt.Printf("v1 run 1\n")
+    work := func(yield YieldFunc) error {
+        // fmt.Printf("work run 1\n")
         data = append(data, 1)
-        // fmt.Printf("v1 yield 1\n")
+        // fmt.Printf("work yield 1\n")
         yield()
-        // fmt.Printf("v1 run 2\n")
+        // fmt.Printf("work run 2\n")
         data = append(data, 10, 11)
         return nil
     }
 
-    coro := MakeCoroutine(v1)
+    coro := MakeCoroutine(work)
 
     // fmt.Printf("coroutine main run 1\n")
     coro.Run()
@@ -37,17 +37,17 @@ func TestCoroutine1(testing *testing.T) {
 }
 
 func TestCoroutine2(testing *testing.T){
-    z := 0
-    v1 := func(yield YieldFunc) error {
-        for z < 10 {
-            z += 1
+    count := 0
+    work := func(yield YieldFunc) error {
+        for count < 10 {
+            count += 1
             yield()
         }
 
         return nil
     }
 
-    coro := MakeCoroutine(v1)
+    coro := MakeCoroutine(work)
     for {
         err := coro.Run()
         if err != nil {
@@ -55,19 +55,19 @@ func TestCoroutine2(testing *testing.T){
         }
     }
 
-    if z != 10 {
-        testing.Error("z should be 10")
+    if count != 10 {
+        testing.Error("count should be 10")
     }
 }
 
 func TestCoroutineError(test *testing.T) {
     myError := fmt.Errorf("my error")
-    v1 := func(yield YieldFunc) error {
+    work := func(yield YieldFunc) error {
         yield()
         return myError
     }
 
-    coro := MakeCoroutine(v1)
+    coro := MakeCoroutine(work)
     var err error
     for range 10 {
         err = coro.Run()
@@ -86,16 +86,16 @@ func TestCoroutineError(test *testing.T) {
 // A subsequent Run() call will send on a closed channel, causing a panic.
 func TestRunAfterNaturalCompletion(test *testing.T) {
     defer func() {
-        if r := recover(); r != nil {
-            test.Errorf("Run() panicked after coroutine finished: %v", r)
+        if recovered := recover(); recovered != nil {
+            test.Errorf("Run() panicked after coroutine finished: %v", recovered)
         }
     }()
 
-    v1 := func(yield YieldFunc) error {
+    work := func(yield YieldFunc) error {
         return nil // finish immediately
     }
 
-    coro := MakeCoroutine(v1)
+    coro := MakeCoroutine(work)
 
     // First Run() - coroutine finishes
     err := coro.Run()
@@ -115,16 +115,16 @@ func TestRunAfterNaturalCompletion(test *testing.T) {
 // calling Stop() will try to close an already-closed channel.
 func TestStopAfterNaturalCompletion(test *testing.T) {
     defer func() {
-        if r := recover(); r != nil {
-            test.Errorf("Stop() panicked after coroutine finished: %v", r)
+        if recovered := recover(); recovered != nil {
+            test.Errorf("Stop() panicked after coroutine finished: %v", recovered)
         }
     }()
 
-    v1 := func(yield YieldFunc) error {
+    work := func(yield YieldFunc) error {
         return nil
     }
 
-    coro := MakeCoroutine(v1)
+    coro := MakeCoroutine(work)
 
     // Run until completion
     err := coro.Run()
@@ -143,7 +143,7 @@ func TestYieldReturnValueOnCancel(test *testing.T) {
     var yieldError error
     var iterations int
 
-    v1 := func(yield YieldFunc) error {
+    work := func(yield YieldFunc) error {
         for range 100 {
             iterations++
             err := yield()
@@ -155,7 +155,7 @@ func TestYieldReturnValueOnCancel(test *testing.T) {
         return nil
     }
 
-    coro := MakeCoroutine(v1)
+    coro := MakeCoroutine(work)
 
     // Run a few iterations
     coro.Run()
@@ -183,13 +183,13 @@ func TestYieldReturnValueOnCancel(test *testing.T) {
 /*
 func TestConcurrentRunStop(test *testing.T) {
     defer func() {
-        if r := recover(); r != nil {
-            test.Errorf("concurrent Run/Stop caused panic: %v", r)
+        if recovered := recover(); recovered != nil {
+            test.Errorf("concurrent Run/Stop caused panic: %v", recovered)
         }
     }()
 
-    v1 := func(yield YieldFunc) error {
-        for i := 0; i < 1000; i++ {
+    work := func(yield YieldFunc) error {
+        for index := 0; index < 1000; index++ {
             if err := yield(); err != nil {
                 return err
             }
@@ -197,7 +197,7 @@ func TestConcurrentRunStop(test *testing.T) {
         return nil
     }
 
-    coro := MakeCoroutine(v1)
+    coro := MakeCoroutine(work)
 
     var wg sync.WaitGroup
     wg.Add(2)
@@ -205,7 +205,7 @@ func TestConcurrentRunStop(test *testing.T) {
     // Goroutine 1: repeatedly call Run()
     go func() {
         defer wg.Done()
-        for i := 0; i < 50; i++ {
+        for index := 0; index < 50; index++ {
             err := coro.Run()
             if err != nil {
                 return
@@ -216,7 +216,7 @@ func TestConcurrentRunStop(test *testing.T) {
     // Goroutine 2: call Stop() after a short delay
     go func() {
         defer wg.Done()
-        for i := 0; i < 10; i++ {
+        for index := 0; index < 10; index++ {
             coro.Run()
         }
         coro.Stop()
@@ -231,14 +231,14 @@ func TestConcurrentRunStop(test *testing.T) {
 /*
 func TestConcurrentRun(test *testing.T) {
     defer func() {
-        if r := recover(); r != nil {
-            test.Errorf("concurrent Run() caused panic: %v", r)
+        if recovered := recover(); recovered != nil {
+            test.Errorf("concurrent Run() caused panic: %v", recovered)
         }
     }()
 
     counter := 0
-    v1 := func(yield YieldFunc) error {
-        for i := 0; i < 100; i++ {
+    work := func(yield YieldFunc) error {
+        for index := 0; index < 100; index++ {
             counter++
             if err := yield(); err != nil {
                 return err
@@ -247,16 +247,16 @@ func TestConcurrentRun(test *testing.T) {
         return nil
     }
 
-    coro := MakeCoroutine(v1)
+    coro := MakeCoroutine(work)
 
     var wg sync.WaitGroup
 
     // Launch multiple goroutines all calling Run()
-    for i := 0; i < 5; i++ {
+    for index := 0; index < 5; index++ {
         wg.Add(1)
         go func() {
             defer wg.Done()
-            for j := 0; j < 20; j++ {
+            for iteration := 0; iteration < 20; iteration++ {
                 err := coro.Run()
                 if err != nil {
                     return
@@ -273,17 +273,17 @@ func TestConcurrentRun(test *testing.T) {
 // Calling Stop() twice should not panic.
 func TestDoubleStop(test *testing.T) {
     defer func() {
-        if r := recover(); r != nil {
-            test.Errorf("double Stop() caused panic: %v", r)
+        if recovered := recover(); recovered != nil {
+            test.Errorf("double Stop() caused panic: %v", recovered)
         }
     }()
 
-    v1 := func(yield YieldFunc) error {
+    work := func(yield YieldFunc) error {
         yield()
         return nil
     }
 
-    coro := MakeCoroutine(v1)
+    coro := MakeCoroutine(work)
     coro.Run()
 
     // First Stop()

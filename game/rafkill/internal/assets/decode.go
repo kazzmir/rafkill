@@ -22,7 +22,7 @@ func unpack(src []byte) ([]byte, error) {
 	var ring [4096]byte
 	pos := len(ring) - 18
 	var dst []byte
-	put := func(b byte) { dst = append(dst, b); ring[pos] = b; pos = (pos + 1) & 4095 }
+	put := func(value byte) { dst = append(dst, value); ring[pos] = value; pos = (pos + 1) & 4095 }
 	for len(src) > 0 {
 		flags := src[0]
 		src = src[1:]
@@ -36,8 +36,8 @@ func unpack(src []byte) ([]byte, error) {
 				return nil, io.ErrUnexpectedEOF
 			}
 			offset := int(src[0]) | int(src[1]&0xf0)<<4
-			for k := 0; k < int(src[1]&15)+3; k++ {
-				put(ring[(offset+k)&4095])
+			for step := 0; step < int(src[1]&15)+3; step++ {
+				put(ring[(offset+step)&4095])
 			}
 			src = src[2:]
 		}
@@ -100,18 +100,18 @@ func Sprite(src []byte) (*image.RGBA, error) {
 	if len(src) < 6 || be.Uint16(src) != 16 {
 		return nil, fmt.Errorf("expected 16-bit Allegro bitmap")
 	}
-	w, h := int(be.Uint16(src[2:])), int(be.Uint16(src[4:]))
-	if w == 0 || h == 0 || (len(src)-6)/2 != w*h {
+	width, height := int(be.Uint16(src[2:])), int(be.Uint16(src[4:]))
+	if width == 0 || height == 0 || (len(src)-6)/2 != width*height {
 		return nil, fmt.Errorf("invalid bitmap dimensions")
 	}
-	img := image.NewRGBA(image.Rect(0, 0, w, h))
-	for i := 0; i < w*h; i++ {
-		p := le.Uint16(src[6+i*2:])
-		if p == 0xf81f {
+	img := image.NewRGBA(image.Rect(0, 0, width, height))
+	for pixelIndex := 0; pixelIndex < width*height; pixelIndex++ {
+		pixel := le.Uint16(src[6+pixelIndex*2:])
+		if pixel == 0xf81f {
 			continue
 		}
-		r, g, b := byte(p>>11), byte(p>>5&63), byte(p&31)
-		copy(img.Pix[4*i:], []byte{r<<3 | r>>2, g<<2 | g>>4, b<<3 | b>>2, 255})
+		red, green, blue := byte(pixel>>11), byte(pixel>>5&63), byte(pixel&31)
+		copy(img.Pix[4*pixelIndex:], []byte{red<<3 | red>>2, green<<2 | green>>4, blue<<3 | blue>>2, 255})
 	}
 	return img, nil
 }
@@ -121,19 +121,19 @@ func Sample(src []byte) ([]byte, int, error) {
 	if len(src) < 8 {
 		return nil, 0, io.ErrUnexpectedEOF
 	}
-	bits, hz, n := int(be.Uint16(src)), int(be.Uint16(src[2:])), int(be.Uint32(src[4:]))
+	bits, hz, count := int(be.Uint16(src)), int(be.Uint16(src[2:])), int(be.Uint32(src[4:]))
 	src = src[8:]
-	if (bits != 8 && bits != 16) || hz == 0 || len(src)/(bits/8) != n {
+	if (bits != 8 && bits != 16) || hz == 0 || len(src)/(bits/8) != count {
 		return nil, 0, fmt.Errorf("invalid mono Allegro sample")
 	}
-	dst := make([]byte, n*4)
-	for i := 0; i < n; i++ {
-		value := uint16(src[i]^0x80) << 8
+	dst := make([]byte, count*4)
+	for sampleIndex := 0; sampleIndex < count; sampleIndex++ {
+		value := uint16(src[sampleIndex]^0x80) << 8
 		if bits == 16 {
-			value = le.Uint16(src[2*i:]) ^ 0x8000
+			value = le.Uint16(src[2*sampleIndex:]) ^ 0x8000
 		}
-		le.PutUint16(dst[4*i:], value)
-		le.PutUint16(dst[4*i+2:], value)
+		le.PutUint16(dst[4*sampleIndex:], value)
+		le.PutUint16(dst[4*sampleIndex+2:], value)
 	}
 	return dst, hz, nil
 }
@@ -143,38 +143,38 @@ func PCX(src []byte) (*image.RGBA, error) {
 	if len(src) < 128 || src[0] != 10 || src[2] != 1 || src[3] != 8 || src[65] != 3 {
 		return nil, fmt.Errorf("expected 24-bit RLE PCX")
 	}
-	w := int(le.Uint16(src[8:])) - int(le.Uint16(src[4:])) + 1
-	h := int(le.Uint16(src[10:])) - int(le.Uint16(src[6:])) + 1
+	width := int(le.Uint16(src[8:])) - int(le.Uint16(src[4:])) + 1
+	height := int(le.Uint16(src[10:])) - int(le.Uint16(src[6:])) + 1
 	stride := int(le.Uint16(src[66:]))
-	if w < 1 || h < 1 || w > 2048 || h > 2048 || stride < w || stride > 4096 {
+	if width < 1 || height < 1 || width > 2048 || height > 2048 || stride < width || stride > 4096 {
 		return nil, fmt.Errorf("invalid PCX dimensions")
 	}
-	img := image.NewRGBA(image.Rect(0, 0, w, h))
+	img := image.NewRGBA(image.Rect(0, 0, width, height))
 	row := make([]byte, 3*stride)
 	src = src[128:]
-	for y := 0; y < h; y++ {
-		for x := 0; x < len(row); {
+	for rowIndex := 0; rowIndex < height; rowIndex++ {
+		for offset := 0; offset < len(row); {
 			if len(src) == 0 {
 				return nil, io.ErrUnexpectedEOF
 			}
-			b := src[0]
+			value := src[0]
 			src = src[1:]
-			n := 1
-			if b&0xc0 == 0xc0 {
-				n = int(b & 63)
-				if n == 0 || n > len(row)-x || len(src) == 0 {
+			run := 1
+			if value&0xc0 == 0xc0 {
+				run = int(value & 63)
+				if run == 0 || run > len(row)-offset || len(src) == 0 {
 					return nil, fmt.Errorf("invalid PCX run")
 				}
-				b = src[0]
+				value = src[0]
 				src = src[1:]
 			}
-			for range n {
-				row[x] = b
-				x++
+			for range run {
+				row[offset] = value
+				offset++
 			}
 		}
-		for x := 0; x < w; x++ {
-			img.SetRGBA(x, y, color.RGBA{row[x], row[x+stride], row[x+2*stride], 255})
+		for colIndex := 0; colIndex < width; colIndex++ {
+			img.SetRGBA(colIndex, rowIndex, color.RGBA{row[colIndex], row[colIndex+stride], row[colIndex+2*stride], 255})
 		}
 	}
 	return img, nil
@@ -186,9 +186,9 @@ const Width, Height = 640, 480
 func PCK(src []byte, first, last color.RGBA) (*image.RGBA, error) {
 	img := image.NewRGBA(image.Rect(0, 0, Width, Height))
 	var palette [128][4]byte
-	mix := func(a, b byte, i int) byte { return byte((int(a)*(128-i) + int(b)*i) / 128) }
-	for i := range palette {
-		palette[i] = [4]byte{mix(first.R, last.R, i), mix(first.G, last.G, i), mix(first.B, last.B, i), 255}
+	mix := func(start, end byte, shade int) byte { return byte((int(start)*(128-shade) + int(end)*shade) / 128) }
+	for shade := range palette {
+		palette[shade] = [4]byte{mix(first.R, last.R, shade), mix(first.G, last.G, shade), mix(first.B, last.B, shade), 255}
 	}
 	previous := 0
 	for at := 0; at < Width*Height; {
@@ -202,21 +202,21 @@ func PCK(src []byte, first, last color.RGBA) (*image.RGBA, error) {
 			}
 			break
 		}
-		n, index := 1, int(src[0])-128
+		run, index := 1, int(src[0])-128
 		src = src[1:]
 		if index < 0 {
-			n = index + 128
+			run = index + 128
 			if len(src) == 0 {
 				return nil, io.ErrUnexpectedEOF
 			}
 			index = int(src[0])
 			src = src[1:]
 		}
-		if index >= 128 || n > Width*Height-at {
+		if index >= 128 || run > Width*Height-at {
 			return nil, fmt.Errorf("invalid PCK run")
 		}
 		previous = index
-		for range n {
+		for range run {
 			copy(img.Pix[at*4:], palette[index][:])
 			at++
 		}

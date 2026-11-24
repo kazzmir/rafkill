@@ -21,55 +21,55 @@ var CoroutineFinished = errors.New("coroutine finished")
 var CoroutineCancelled = errors.New("coroutine cancelled")
 
 func MakeCoroutine(user AcceptYieldFunc) *Coroutine {
-	c := &Coroutine{resume: make(chan struct{}), yielded: make(chan struct{}), cancel: make(chan struct{}), done: make(chan struct{})}
+	coro := &Coroutine{resume: make(chan struct{}), yielded: make(chan struct{}), cancel: make(chan struct{}), done: make(chan struct{})}
 	go func() {
-		defer close(c.done)
+		defer close(coro.done)
 		select {
-		case <-c.cancel:
-			c.result = CoroutineCancelled
+		case <-coro.cancel:
+			coro.result = CoroutineCancelled
 			return
-		case <-c.resume:
+		case <-coro.resume:
 		}
-		c.result = user(func() error {
+		coro.result = user(func() error {
 			select {
-			case <-c.cancel:
+			case <-coro.cancel:
 				return CoroutineCancelled
-			case c.yielded <- struct{}{}:
+			case coro.yielded <- struct{}{}:
 			}
 			select {
-			case <-c.cancel:
+			case <-coro.cancel:
 				return CoroutineCancelled
-			case <-c.resume:
+			case <-coro.resume:
 				return nil
 			}
 		})
-		if c.result == nil {
-			c.result = CoroutineFinished
+		if coro.result == nil {
+			coro.result = CoroutineFinished
 		}
 	}()
-	return c
+	return coro
 }
 
 // Stop requests cancellation. A running callback must check the error from yield.
-func (c *Coroutine) Stop() { c.stop.Do(func() { close(c.cancel) }) }
+func (coro *Coroutine) Stop() { coro.stop.Do(func() { close(coro.cancel) }) }
 
 // Run resumes work and waits for the next yield or for the callback to return.
 // A nil result means the coroutine yielded. Otherwise it has exited.
-func (c *Coroutine) Run() error {
-	c.run.Lock()
-	defer c.run.Unlock()
+func (coro *Coroutine) Run() error {
+	coro.run.Lock()
+	defer coro.run.Unlock()
 	select {
-	case <-c.done:
-		return c.result
-	case <-c.cancel:
-		<-c.done
-		return c.result
-	case c.resume <- struct{}{}:
+	case <-coro.done:
+		return coro.result
+	case <-coro.cancel:
+		<-coro.done
+		return coro.result
+	case coro.resume <- struct{}{}:
 	}
 	select {
-	case <-c.yielded:
+	case <-coro.yielded:
 		return nil
-	case <-c.done:
-		return c.result
+	case <-coro.done:
+		return coro.result
 	}
 }

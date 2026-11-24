@@ -41,7 +41,7 @@ func main() {
 	low := flag.Bool("l", false, "disable scrolling terrain")
 	fullscreen := flag.Bool("fullscreen", false, "start in fullscreen mode")
 	flag.Parse()
-	g, err := newGame(*savePath, *mute, !*low)
+	session, err := newGame(*savePath, *mute, !*low)
 	if err != nil {
 		log.Fatal(err)
 	}
@@ -50,52 +50,52 @@ func main() {
 	ebiten.SetWindowResizingMode(ebiten.WindowResizingModeEnabled)
 	ebiten.SetCursorMode(ebiten.CursorModeHidden)
 	ebiten.SetFullscreen(*fullscreen)
-	err = ebiten.RunGame(g)
-	g.loop.Stop()
-	_ = g.loop.Run()
-	g.audio.close()
+	err = ebiten.RunGame(session)
+	session.loop.Stop()
+	_ = session.loop.Run()
+	session.audio.close()
 	if err != nil {
 		log.Fatal(err)
 	}
 }
 
 func newGame(path string, mute, background bool) (*game, error) {
-	g := &game{savePath: path, background: background, difficulty: 2}
+	session := &game{savePath: path, background: background, difficulty: 2}
 	var err error
-	g.levels, err = sim.LoadRules(data.Files)
+	session.levels, err = sim.LoadRules(data.Files)
 	if err != nil {
 		return nil, err
 	}
-	g.art, err = loadArt()
+	session.art, err = loadArt()
 	if err != nil {
 		return nil, err
 	}
-	g.audio, err = loadMixer(mute)
+	session.audio, err = loadMixer(mute)
 	if err != nil {
 		return nil, err
 	}
 	if path != "" {
-		g.checkpoint, err = checkpoint.Read(path)
+		session.checkpoint, err = checkpoint.Read(path)
 		if err != nil && !errors.Is(err, os.ErrNotExist) {
 			log.Printf("continue: %v", err)
-			g.notice = "Could not read checkpoint"
+			session.notice = "Could not read checkpoint"
 		}
 	}
-	g.loop = coroutine.MakeCoroutine(g.run)
-	return g, nil
+	session.loop = coroutine.MakeCoroutine(session.run)
+	return session, nil
 }
 
-func (g *game) Layout(_, _ int) (int, int) { return sim.Width, sim.Height }
-func (g *game) Draw(dst *ebiten.Image) {
-	if g.draw != nil {
-		g.draw(dst)
+func (session *game) Layout(_, _ int) (int, int) { return sim.Width, sim.Height }
+func (session *game) Draw(dst *ebiten.Image) {
+	if session.draw != nil {
+		session.draw(dst)
 	}
 }
-func (g *game) Update() error {
+func (session *game) Update() error {
 	if pressed(ebiten.KeyF11) {
 		ebiten.SetFullscreen(!ebiten.IsFullscreen())
 	}
-	return g.loop.Run()
+	return session.loop.Run()
 }
 
 func pressed(keys ...ebiten.Key) bool {
@@ -116,14 +116,14 @@ func held(keys ...ebiten.Key) bool {
 }
 func accept() bool { return pressed(ebiten.KeyEnter, ebiten.KeyNumpadEnter, ebiten.KeySpace) }
 func axis(positive, negative bool) float64 {
-	var v float64
+	var direction float64
 	if positive {
-		v++
+		direction++
 	}
 	if negative {
-		v--
+		direction--
 	}
-	return v
+	return direction
 }
 func navigation() int {
 	if pressed(ebiten.KeyDown, ebiten.KeyS, ebiten.KeyX, ebiten.KeyNumpad2) {
@@ -134,40 +134,40 @@ func navigation() int {
 	}
 	return 0
 }
-func wrap(i, n int) int { return (i%n + n) % n }
+func wrap(index, count int) int { return (index%count + count) % count }
 
-func (g *game) save(s sim.Ship) {
-	g.checkpoint = &s
-	if g.savePath == "" {
+func (session *game) save(ship sim.Ship) {
+	session.checkpoint = &ship
+	if session.savePath == "" {
 		return
 	}
-	if err := checkpoint.Write(g.savePath, s); err != nil {
+	if err := checkpoint.Write(session.savePath, ship); err != nil {
 		log.Printf("saving: %v", err)
-		g.notice = "Could not write checkpoint"
+		session.notice = "Could not write checkpoint"
 	}
 }
 
 var difficultyNames = [...]string{"Cadet", "Easy", "Normal", "Hard", "Ace"}
 
-func (g *game) run(yield coroutine.YieldFunc) error {
+func (session *game) run(yield coroutine.YieldFunc) error {
 	for {
-		ship, shop, err := g.title(yield)
+		ship, shop, err := session.title(yield)
 		if err != nil {
 			return err
 		}
-		if err := g.campaign(yield, *ship, shop); err != nil {
+		if err := session.campaign(yield, *ship, shop); err != nil {
 			return err
 		}
 	}
 }
 
-func (g *game) title(yield coroutine.YieldFunc) (*sim.Ship, bool, error) {
+func (session *game) title(yield coroutine.YieldFunc) (*sim.Ship, bool, error) {
 	choice := 1
-	if g.checkpoint != nil {
+	if session.checkpoint != nil {
 		choice = 0
 	}
-	g.audio.song(0)
-	g.draw = func(dst *ebiten.Image) { g.drawTitle(dst, choice) }
+	session.audio.song(0)
+	session.draw = func(dst *ebiten.Image) { session.drawTitle(dst, choice) }
 	for {
 		if err := yield(); err != nil {
 			return nil, false, err
@@ -175,52 +175,52 @@ func (g *game) title(yield coroutine.YieldFunc) (*sim.Ship, bool, error) {
 		if pressed(ebiten.KeyEscape) {
 			return nil, false, ebiten.Termination
 		}
-		if n := navigation(); n != 0 {
-			choice = wrap(choice+n, 6)
-			g.audio.play(menuSFX, .35)
+		if direction := navigation(); direction != 0 {
+			choice = wrap(choice+direction, 6)
+			session.audio.play(menuSFX, .35)
 		}
 		change := int(axis(pressed(ebiten.KeyRight, ebiten.KeyD), pressed(ebiten.KeyLeft, ebiten.KeyA)))
 		if choice == 2 && change != 0 {
-			g.difficulty = wrap(g.difficulty-1+change, 5) + 1
+			session.difficulty = wrap(session.difficulty-1+change, 5) + 1
 		}
 		if !accept() {
 			continue
 		}
-		g.audio.play(selectSFX, .35)
+		session.audio.play(selectSFX, .35)
 		switch choice {
 		case 0:
-			if g.checkpoint != nil {
-				return g.checkpoint, true, nil
+			if session.checkpoint != nil {
+				return session.checkpoint, true, nil
 			}
 		case 1:
-			s := sim.NewShip(g.difficulty)
-			g.save(s)
-			return &s, false, nil
+			ship := sim.NewShip(session.difficulty)
+			session.save(ship)
+			return &ship, false, nil
 		case 2:
-			g.difficulty = wrap(g.difficulty, 5) + 1
+			session.difficulty = wrap(session.difficulty, 5) + 1
 		case 3:
-			if err := g.options(yield); err != nil {
+			if err := session.options(yield); err != nil {
 				return nil, false, err
 			}
-			g.draw = func(dst *ebiten.Image) { g.drawTitle(dst, choice) }
+			session.draw = func(dst *ebiten.Image) { session.drawTitle(dst, choice) }
 		case 4:
-			if err := g.message(yield, "FLIGHT MANUAL", []string{"Arrows, WASD or numpad: steer", "Space / Enter: fire    Alt: cycle accessory", "P / Esc: pause    F11: fullscreen", "Clear whole formations for bonus pickups.", "Spend credits between stages to upgrade your ship."}); err != nil {
+			if err := session.message(yield, "FLIGHT MANUAL", []string{"Arrows, WASD or numpad: steer", "Space / Enter: fire    Alt: cycle accessory", "P / Esc: pause    F11: fullscreen", "Clear whole formations for bonus pickups.", "Spend credits between stages to upgrade your ship."}); err != nil {
 				return nil, false, err
 			}
-			g.draw = func(dst *ebiten.Image) { g.drawTitle(dst, choice) }
+			session.draw = func(dst *ebiten.Image) { session.drawTitle(dst, choice) }
 		case 5:
 			return nil, false, ebiten.Termination
 		}
 	}
 }
 
-func (g *game) options(yield coroutine.YieldFunc) error {
+func (session *game) options(yield coroutine.YieldFunc) error {
 	choice := 0
-	g.draw = func(dst *ebiten.Image) {
-		g.drawTitleBackdrop(dst)
+	session.draw = func(dst *ebiten.Image) {
+		session.drawTitleBackdrop(dst)
 		panel(dst, 130, 210, 380, 212)
 		label(dst, "OPTIONS", 157, 237, 24, amber)
-		menuRows(dst, 157, 280, 328, 30, choice, []string{fmt.Sprintf("Terrain: %s", onOff(g.background)), fmt.Sprintf("Sound: %s", onOff(!g.audio.muted)), "Back"})
+		menuRows(dst, 157, 280, 328, 30, choice, []string{fmt.Sprintf("Terrain: %s", onOff(session.background)), fmt.Sprintf("Sound: %s", onOff(!session.audio.muted)), "Back"})
 	}
 	for {
 		if err := yield(); err != nil {
@@ -233,9 +233,9 @@ func (g *game) options(yield coroutine.YieldFunc) error {
 		if accept() || pressed(ebiten.KeyLeft, ebiten.KeyRight) {
 			switch choice {
 			case 0:
-				g.background = !g.background
+				session.background = !session.background
 			case 1:
-				g.audio.toggle()
+				session.audio.toggle()
 			case 2:
 				return nil
 			}
@@ -250,10 +250,10 @@ func onOff(on bool) string {
 	return "OFF"
 }
 
-func (g *game) campaign(yield coroutine.YieldFunc, s sim.Ship, visitShop bool) error {
+func (session *game) campaign(yield coroutine.YieldFunc, ship sim.Ship, visitShop bool) error {
 	for {
 		if visitShop {
-			launch, err := g.shop(yield, &s)
+			launch, err := session.shop(yield, &ship)
 			if err != nil {
 				return err
 			}
@@ -262,7 +262,7 @@ func (g *game) campaign(yield coroutine.YieldFunc, s sim.Ship, visitShop bool) e
 			}
 		}
 		visitShop = true
-		result, finished, err := g.fly(yield, s)
+		result, finished, err := session.fly(yield, ship)
 		if err != nil {
 			return err
 		}
@@ -270,30 +270,30 @@ func (g *game) campaign(yield coroutine.YieldFunc, s sim.Ship, visitShop bool) e
 			continue
 		}
 		if result.Stage == sim.StageCount {
-			g.audio.song(0)
-			g.draw = g.drawTitleBackdrop
-			return g.message(yield, "CAMPAIGN COMPLETE", []string{fmt.Sprintf("All eight sectors cleared.  Credits: %d", result.Credits), "Your last checkpoint is available from the title."})
+			session.audio.song(0)
+			session.draw = session.drawTitleBackdrop
+			return session.message(yield, "CAMPAIGN COMPLETE", []string{fmt.Sprintf("All eight sectors cleared.  Credits: %d", result.Credits), "Your last checkpoint is available from the title."})
 		}
 		result.Stage++
-		s = result
-		g.save(s)
+		ship = result
+		session.save(ship)
 	}
 }
 
-func (g *game) fly(yield coroutine.YieldFunc, s sim.Ship) (sim.Ship, bool, error) {
-	bg, err := g.art.background(s.Stage)
+func (session *game) fly(yield coroutine.YieldFunc, ship sim.Ship) (sim.Ship, bool, error) {
+	bg, err := session.art.background(ship.Stage)
 	if err != nil {
-		return s, false, err
+		return ship, false, err
 	}
 	defer bg.Deallocate()
-	w := sim.NewFlight(s, g.levels[s.Stage-1], rand.Uint64())
-	g.audio.song((s.Stage-1)%5 + 1)
-	g.audio.play(fightSFX, .4)
+	flight := sim.NewFlight(ship, session.levels[ship.Stage-1], rand.Uint64())
+	session.audio.song((ship.Stage-1)%5 + 1)
+	session.audio.play(fightSFX, .4)
 	pause := false
-	g.draw = func(dst *ebiten.Image) { g.drawFlight(dst, bg, w, pause) }
+	session.draw = func(dst *ebiten.Image) { session.drawFlight(dst, bg, flight, pause) }
 	for {
 		if err := yield(); err != nil {
-			return s, false, err
+			return ship, false, err
 		}
 		if pressed(ebiten.KeyP, ebiten.KeyEscape) {
 			pause = !pause
@@ -301,45 +301,45 @@ func (g *game) fly(yield coroutine.YieldFunc, s sim.Ship) (sim.Ship, bool, error
 		}
 		if pause {
 			if pressed(ebiten.KeyQ) {
-				return s, false, nil
+				return ship, false, nil
 			}
 			continue
 		}
-		w.Step(sim.Input{
-			X:    axis(held(ebiten.KeyRight, ebiten.KeyD, ebiten.KeyNumpad6), held(ebiten.KeyLeft, ebiten.KeyA, ebiten.KeyNumpad4)),
-			Y:    axis(held(ebiten.KeyDown, ebiten.KeyS, ebiten.KeyX, ebiten.KeyNumpad2), held(ebiten.KeyUp, ebiten.KeyW, ebiten.KeyNumpad8)),
-			Fire: held(ebiten.KeySpace, ebiten.KeyEnter, ebiten.KeyNumpadEnter), Switch: pressed(ebiten.KeyAltLeft, ebiten.KeyAltRight),
+		flight.Step(sim.Input{
+			MoveX: axis(held(ebiten.KeyRight, ebiten.KeyD, ebiten.KeyNumpad6), held(ebiten.KeyLeft, ebiten.KeyA, ebiten.KeyNumpad4)),
+			MoveY: axis(held(ebiten.KeyDown, ebiten.KeyS, ebiten.KeyX, ebiten.KeyNumpad2), held(ebiten.KeyUp, ebiten.KeyW, ebiten.KeyNumpad8)),
+			Fire:  held(ebiten.KeySpace, ebiten.KeyEnter, ebiten.KeyNumpadEnter), Switch: pressed(ebiten.KeyAltLeft, ebiten.KeyAltRight),
 		})
-		for _, e := range w.Events {
-			switch e {
+		for _, event := range flight.Events {
+			switch event {
 			case sim.ShotSound:
-				g.audio.play(shotSFX, .16)
+				session.audio.play(shotSFX, .16)
 			case sim.ExplodeSound:
-				g.audio.play(boomSFX, .38)
+				session.audio.play(boomSFX, .38)
 			case sim.PickupSound:
-				g.audio.play(powerSFX, .38)
+				session.audio.play(powerSFX, .38)
 			case sim.HealSound:
-				g.audio.play(healthSFX, .38)
+				session.audio.play(healthSFX, .38)
 			case sim.HitSound:
-				g.audio.play(hitSFX, .42)
+				session.audio.play(hitSFX, .42)
 			case sim.BossSound:
-				g.audio.play(warningSFX, .48)
+				session.audio.play(warningSFX, .48)
 			}
 		}
-		if w.Status == sim.Destroyed {
+		if flight.Status == sim.Destroyed {
 			for range 45 {
 				if err := yield(); err != nil {
-					return s, false, err
+					return ship, false, err
 				}
-				for i := range w.Bursts {
-					w.Bursts[i].Age++
+				for index := range flight.Bursts {
+					flight.Bursts[index].Age++
 				}
 			}
-			err := g.message(yield, "SHIP LOST", []string{"Returning to the hangar with your pre-flight loadout."})
-			return s, false, err
+			err := session.message(yield, "SHIP LOST", []string{"Returning to the hangar with your pre-flight loadout."})
+			return ship, false, err
 		}
-		if w.Status == sim.Cleared {
-			return w.Ship, true, nil
+		if flight.Status == sim.Cleared {
+			return flight.Ship, true, nil
 		}
 	}
 }

@@ -8,34 +8,34 @@ import (
 	data "github.com/kazzmir/rafkill"
 )
 
-func TestOriginalAssets(t *testing.T) {
+func TestOriginalAssets(test *testing.T) {
 	read := func(name string) []byte {
-		t.Helper()
-		b, err := data.Files.ReadFile("data/" + name)
+		test.Helper()
+		contents, err := data.Files.ReadFile("data/" + name)
 		if err != nil {
-			t.Fatal(err)
+			test.Fatal(err)
 		}
-		return b
+		return contents
 	}
 	for _, name := range []string{"raptor.dat", "sound.dat"} {
 		objects, err := Archive(read(name))
 		if err != nil {
-			t.Fatal(name, err)
+			test.Fatal(name, err)
 		}
-		for i, obj := range objects {
+		for index, obj := range objects {
 			switch obj.Kind {
 			case "BMP ":
 				img, err := Sprite(obj.Data)
 				if err != nil {
-					t.Fatal(name, i, err)
+					test.Fatal(name, index, err)
 				}
-				if i == 0 && (img.Bounds().Dx() != 194 || img.RGBAAt(2, 0).A != 0) {
-					t.Fatal("unexpected boss sprite")
+				if index == 0 && (img.Bounds().Dx() != 194 || img.RGBAAt(2, 0).A != 0) {
+					test.Fatal("unexpected boss sprite")
 				}
 			case "SAMP":
 				pcm, hz, err := Sample(obj.Data)
 				if err != nil || len(pcm) == 0 || hz < 8000 {
-					t.Fatal(name, i, err)
+					test.Fatal(name, index, err)
 				}
 			}
 		}
@@ -43,32 +43,32 @@ func TestOriginalAssets(t *testing.T) {
 	for _, name := range []string{"logosmoot.pcx", "buy-menu.pcx", "buy-scene.pcx"} {
 		img, err := PCX(read(name))
 		if err != nil {
-			t.Fatal(name, err)
+			test.Fatal(name, err)
 		}
 		if img.Bounds().Dx() != Width || img.Bounds().Dy() != Height {
-			t.Fatal(name, img.Bounds())
+			test.Fatal(name, img.Bounds())
 		}
 	}
-	for i := 1; i <= 3; i++ {
-		if _, err := PCK(read(fmt.Sprintf("%d.pck", i)), color.RGBA{}, color.RGBA{R: 255}); err != nil {
-			t.Fatal(i, err)
+	for mapNumber := 1; mapNumber <= 3; mapNumber++ {
+		if _, err := PCK(read(fmt.Sprintf("%d.pck", mapNumber)), color.RGBA{}, color.RGBA{R: 255}); err != nil {
+			test.Fatal(mapNumber, err)
 		}
 	}
 }
 
-func TestTruncatedAssets(t *testing.T) {
+func TestTruncatedAssets(test *testing.T) {
 	for _, name := range []string{"raptor.dat", "sound.dat"} {
-		b, err := data.Files.ReadFile("data/" + name)
+		contents, err := data.Files.ReadFile("data/" + name)
 		if err != nil {
-			t.Fatal(err)
+			test.Fatal(err)
 		}
-		for _, n := range []int{0, 4, 50, len(b) / 2} {
-			if _, err := Archive(b[:n]); err == nil {
-				t.Fatalf("accepted %d bytes of %s", n, name)
+		for _, size := range []int{0, 4, 50, len(contents) / 2} {
+			if _, err := Archive(contents[:size]); err == nil {
+				test.Fatalf("accepted %d bytes of %s", size, name)
 			}
 		}
 	}
 	if _, err := PCK([]byte{3}, color.RGBA{}, color.RGBA{}); err == nil {
-		t.Fatal("accepted truncated run")
+		test.Fatal("accepted truncated run")
 	}
 }

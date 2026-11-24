@@ -51,19 +51,19 @@ type art struct {
 
 func loadArt() (*art, error) {
 	out := &art{}
-	read := func(name string) []byte { b, _ := data.Files.ReadFile("data/" + name); return b }
+	read := func(name string) []byte { contents, _ := data.Files.ReadFile("data/" + name); return contents }
 	objects, err := assets.Archive(read("raptor.dat"))
 	if err != nil {
 		return nil, err
 	}
 	out.sprites = make([]*ebiten.Image, len(objects))
-	for i, obj := range objects {
+	for index, obj := range objects {
 		if obj.Kind == "BMP " {
 			pixels, err := assets.Sprite(obj.Data)
 			if err != nil {
-				return nil, fmt.Errorf("sprite %d: %w", i, err)
+				return nil, fmt.Errorf("sprite %d: %w", index, err)
 			}
-			out.sprites[i] = ebiten.NewImageFromImage(pixels)
+			out.sprites[index] = ebiten.NewImageFromImage(pixels)
 		}
 	}
 	for _, entry := range []struct {
@@ -76,8 +76,8 @@ func loadArt() (*art, error) {
 		}
 		*entry.dst = ebiten.NewImageFromImage(pixels)
 	}
-	for i := range out.terrain {
-		out.terrain[i] = read(fmt.Sprintf("%d.pck", i+1))
+	for index := range out.terrain {
+		out.terrain[index] = read(fmt.Sprintf("%d.pck", index+1))
 	}
 	palette := strings.NewReader(string(read("table.col")))
 	var count int
@@ -85,18 +85,18 @@ func loadArt() (*art, error) {
 		return nil, fmt.Errorf("invalid background palette")
 	}
 	for range count {
-		c := color.RGBA{A: 255}
-		if _, err := fmt.Fscan(palette, &c.R, &c.G, &c.B); err != nil {
+		shade := color.RGBA{A: 255}
+		if _, err := fmt.Fscan(palette, &shade.R, &shade.G, &shade.B); err != nil {
 			return nil, err
 		}
-		out.palette = append(out.palette, c)
+		out.palette = append(out.palette, shade)
 	}
 	return out, nil
 }
 
-func (a *art) background(stage int) (*ebiten.Image, error) {
-	i, j := (stage-1)%len(a.palette), stage%len(a.palette)
-	img, err := assets.PCK(a.terrain[(stage-1)%len(a.terrain)], a.palette[i], a.palette[j])
+func (artwork *art) background(stage int) (*ebiten.Image, error) {
+	first, last := (stage-1)%len(artwork.palette), stage%len(artwork.palette)
+	img, err := assets.PCK(artwork.terrain[(stage-1)%len(artwork.terrain)], artwork.palette[first], artwork.palette[last])
 	if err != nil {
 		return nil, err
 	}
@@ -113,112 +113,112 @@ type mixer struct {
 }
 
 func loadMixer(disabled bool) (*mixer, error) {
-	m := &mixer{muted: disabled, track: -1}
+	sound := &mixer{muted: disabled, track: -1}
 	if disabled {
-		return m, nil
+		return sound, nil
 	}
-	b, err := data.Files.ReadFile("data/sound.dat")
+	contents, err := data.Files.ReadFile("data/sound.dat")
 	if err != nil {
 		return nil, err
 	}
-	objects, err := assets.Archive(b)
+	objects, err := assets.Archive(contents)
 	if err != nil {
 		return nil, err
 	}
-	m.ctx = audio.NewContext(tracker.SampleRate)
-	m.clips = make([][]byte, len(objects))
-	for i, obj := range objects {
+	sound.ctx = audio.NewContext(tracker.SampleRate)
+	sound.clips = make([][]byte, len(objects))
+	for index, obj := range objects {
 		if obj.Kind == "SAMP" {
 			pcm, hz, err := assets.Sample(obj.Data)
 			if err != nil {
 				return nil, err
 			}
-			m.clips[i], err = io.ReadAll(audio.ResampleReader(bytes.NewReader(pcm), int64(len(pcm)), hz, tracker.SampleRate))
+			sound.clips[index], err = io.ReadAll(audio.ResampleReader(bytes.NewReader(pcm), int64(len(pcm)), hz, tracker.SampleRate))
 			if err != nil {
 				return nil, err
 			}
 		}
 	}
-	return m, nil
+	return sound, nil
 }
 
-func (m *mixer) play(id int, volume float64) {
-	if m.muted {
+func (sound *mixer) play(id int, volume float64) {
+	if sound.muted {
 		return
 	}
-	keep := m.voices[:0]
-	for _, p := range m.voices {
-		if p.IsPlaying() {
-			keep = append(keep, p)
+	keep := sound.voices[:0]
+	for _, voice := range sound.voices {
+		if voice.IsPlaying() {
+			keep = append(keep, voice)
 		} else {
-			p.Close()
+			voice.Close()
 		}
 	}
-	m.voices = keep
-	if len(m.voices) >= 16 {
+	sound.voices = keep
+	if len(sound.voices) >= 16 {
 		return
 	}
-	p := m.ctx.NewPlayerFromBytes(m.clips[id])
-	p.SetVolume(volume)
-	p.Play()
-	m.voices = append(m.voices, p)
+	voice := sound.ctx.NewPlayerFromBytes(sound.clips[id])
+	voice.SetVolume(volume)
+	voice.Play()
+	sound.voices = append(sound.voices, voice)
 }
 
-func (m *mixer) song(track int) {
-	if m.ctx == nil || m.track == track {
+func (sound *mixer) song(track int) {
+	if sound.ctx == nil || sound.track == track {
 		return
 	}
-	if m.music != nil {
-		m.music.Close()
-		m.music = nil
+	if sound.music != nil {
+		sound.music.Close()
+		sound.music = nil
 	}
-	m.track = track
-	if err := m.openSong(track); err != nil {
+	sound.track = track
+	if err := sound.openSong(track); err != nil {
 		log.Printf("music: %v", err)
 	}
 }
 
-func (m *mixer) openSong(track int) error {
+func (sound *mixer) openSong(track int) error {
 	stream, err := tracker.Open(track)
 	if err != nil {
 		return err
 	}
-	m.music, err = m.ctx.NewPlayer(stream)
+	sound.music, err = sound.ctx.NewPlayer(stream)
 	if err != nil {
 		return err
 	}
-	m.music.SetVolume(.28)
-	if !m.muted {
-		m.music.Play()
+	sound.music.SetVolume(.28)
+	if !sound.muted {
+		sound.music.Play()
 	}
 	return nil
 }
 
-func (m *mixer) toggle() {
-	if m.ctx == nil {
+func (sound *mixer) toggle() {
+	if sound.ctx == nil {
 		return
 	}
-	m.muted = !m.muted
-	if m.music != nil {
-		if m.muted {
-			m.music.Pause()
+	sound.muted = !sound.muted
+	if sound.music != nil {
+		if sound.muted {
+			sound.music.Pause()
 		} else {
-			m.music.Play()
+			sound.music.Play()
 		}
 	}
-	if m.muted {
-		for _, p := range m.voices {
-			p.Close()
+	if sound.muted {
+		for _, voice := range sound.voices {
+			voice.Close()
 		}
-		m.voices = nil
+		sound.voices = nil
 	}
 }
 
-func (m *mixer) close() {
-	if m.music != nil {
-		m.music.Close()
+func (sound *mixer) close() {
+	if sound.music != nil {
+		sound.music.Close()
 	}
-	for _, p := range m.voices {
-		p.Close()
+	for _, voice := range sound.voices {
+		voice.Close()
 	}
 }

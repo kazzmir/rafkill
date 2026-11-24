@@ -13,13 +13,13 @@ type Rules struct{ Hulls, Guns, Moves []int }
 
 func LoadRules(files fs.FS) ([StageCount]Rules, error) {
 	var levels [StageCount]Rules
-	for i := range levels {
-		name := fmt.Sprintf("data/level%d.lev", i+1)
+	for index := range levels {
+		name := fmt.Sprintf("data/level%d.lev", index+1)
 		raw, err := fs.ReadFile(files, name)
 		if err != nil {
 			return levels, err
 		}
-		levels[i], err = parseRules(string(raw))
+		levels[index], err = parseRules(string(raw))
 		if err != nil {
 			return levels, fmt.Errorf("%s: %w", name, err)
 		}
@@ -43,12 +43,12 @@ func parseRules(raw string) (Rules, error) {
 		if !ok {
 			continue
 		}
-		for _, v := range strings.Fields(values) {
-			n, err := strconv.Atoi(v)
-			if err != nil || n < 0 || n >= field.max {
-				return level, fmt.Errorf("invalid %s value %q", key, v)
+		for _, value := range strings.Fields(values) {
+			number, err := strconv.Atoi(value)
+			if err != nil || number < 0 || number >= field.max {
+				return level, fmt.Errorf("invalid %s value %q", key, value)
 			}
-			*field.dest = append(*field.dest, n)
+			*field.dest = append(*field.dest, number)
 		}
 	}
 	if len(level.Hulls)*len(level.Guns)*len(level.Moves) == 0 {
@@ -69,9 +69,9 @@ func NewShip(difficulty int) Ship {
 	return Ship{Stage: 1, Difficulty: difficulty, Rank: 1, Life: 100, Shield: 100, Guns: [5]int{1}}
 }
 
-func (s Ship) MaxLife() int   { return 50 + s.Rank*50 }
-func (s Ship) MaxShield() int { return [4]int{0, 100, 150, 250}[s.Rank] }
-func (s Ship) Slots() int     { return s.Rank + 2 }
+func (ship Ship) MaxLife() int   { return 50 + ship.Rank*50 }
+func (ship Ship) MaxShield() int { return [4]int{0, 100, 150, 250}[ship.Rank] }
+func (ship Ship) Slots() int     { return ship.Rank + 2 }
 
 const (
 	Machine = iota
@@ -106,13 +106,13 @@ var Weapons = [WeaponCount]Weapon{
 	{"Iron Chain", 5, 65500, Chain, 34, 24}, {"Massive Gun", 5, 43000, Pulse, 44, 29},
 }
 
-func (s Ship) Equipped(index int) bool {
-	for _, equipped := range s.Guns {
+func (ship Ship) Equipped(index int) bool {
+	for _, equipped := range ship.Guns {
 		if equipped == index+1 {
 			return true
 		}
 	}
-	for _, equipped := range s.Accessories {
+	for _, equipped := range ship.Accessories {
 		if equipped == index+1 {
 			return true
 		}
@@ -120,41 +120,41 @@ func (s Ship) Equipped(index int) bool {
 	return false
 }
 
-func (s Ship) WeaponCost(index int) (int, bool) {
-	w := Weapons[index]
-	if s.Equipped(index) {
-		return w.Price * (s.Power[index] + 1), s.Power[index] < 4
+func (ship Ship) WeaponCost(index int) (int, bool) {
+	weapon := Weapons[index]
+	if ship.Equipped(index) {
+		return weapon.Price * (ship.Power[index] + 1), ship.Power[index] < 4
 	}
-	if w.Slot == 5 {
-		for _, a := range s.Accessories {
-			if a == 0 {
-				return w.Price, true
+	if weapon.Slot == 5 {
+		for _, accessory := range ship.Accessories {
+			if accessory == 0 {
+				return weapon.Price, true
 			}
 		}
-		return w.Price, false
+		return weapon.Price, false
 	}
-	return w.Price, w.Slot < s.Slots()
+	return weapon.Price, weapon.Slot < ship.Slots()
 }
 
-func (s *Ship) BuyWeapon(index int) bool {
-	price, available := s.WeaponCost(index)
-	if !available || s.Credits < price {
+func (ship *Ship) BuyWeapon(index int) bool {
+	price, available := ship.WeaponCost(index)
+	if !available || ship.Credits < price {
 		return false
 	}
-	s.Credits -= price
-	w := Weapons[index]
+	ship.Credits -= price
+	weapon := Weapons[index]
 	switch {
-	case s.Equipped(index):
-		s.Power[index]++
-	case w.Slot < 5:
-		if old := s.Guns[w.Slot]; old != 0 {
-			s.Power[old-1] = 0
+	case ship.Equipped(index):
+		ship.Power[index]++
+	case weapon.Slot < 5:
+		if old := ship.Guns[weapon.Slot]; old != 0 {
+			ship.Power[old-1] = 0
 		}
-		s.Guns[w.Slot] = index + 1
+		ship.Guns[weapon.Slot] = index + 1
 	default:
-		for i, a := range s.Accessories {
-			if a == 0 {
-				s.Accessories[i] = index + 1
+		for slot, accessory := range ship.Accessories {
+			if accessory == 0 {
+				ship.Accessories[slot] = index + 1
 				break
 			}
 		}
@@ -162,27 +162,27 @@ func (s *Ship) BuyWeapon(index int) bool {
 	return true
 }
 
-func (s *Ship) SellWeapon(index int) bool {
-	if !s.Equipped(index) || Weapons[index].Slot == 0 {
+func (ship *Ship) SellWeapon(index int) bool {
+	if !ship.Equipped(index) || Weapons[index].Slot == 0 {
 		return false
 	}
-	s.Credits += Weapons[index].Price * (s.Power[index] + 1) / 2
-	s.Power[index] = 0
-	for i, id := range s.Guns {
+	ship.Credits += Weapons[index].Price * (ship.Power[index] + 1) / 2
+	ship.Power[index] = 0
+	for slot, id := range ship.Guns {
 		if id == index+1 {
-			s.Guns[i] = 0
+			ship.Guns[slot] = 0
 		}
 	}
-	for i, id := range s.Accessories {
+	for slot, id := range ship.Accessories {
 		if id == index+1 {
-			s.Accessories[i] = 0
+			ship.Accessories[slot] = 0
 		}
 	}
 	return true
 }
 
-func (s Ship) HullCost() int {
-	switch s.Rank {
+func (ship Ship) HullCost() int {
+	switch ship.Rank {
 	case 1:
 		return 160000
 	case 2:
@@ -191,33 +191,33 @@ func (s Ship) HullCost() int {
 	return 0
 }
 
-func (s *Ship) BuyHull() bool {
-	cost := s.HullCost()
-	if cost == 0 || s.Credits < cost {
+func (ship *Ship) BuyHull() bool {
+	cost := ship.HullCost()
+	if cost == 0 || ship.Credits < cost {
 		return false
 	}
-	s.Credits -= cost
-	s.Rank++
-	for _, id := range s.Accessories {
+	ship.Credits -= cost
+	ship.Rank++
+	for _, id := range ship.Accessories {
 		if id != 0 {
-			s.Power[id-1] = 0
+			ship.Power[id-1] = 0
 		}
 	}
-	s.Accessories = [3]int{}
-	s.Life = s.MaxLife()
-	s.Shield = s.MaxShield()
+	ship.Accessories = [3]int{}
+	ship.Life = ship.MaxLife()
+	ship.Shield = ship.MaxShield()
 	return true
 }
 
-func (s *Ship) Repair(shield bool) bool {
-	if shield && s.Credits >= 3000 && s.Shield < s.MaxShield() {
-		s.Credits -= 3000
-		s.Shield = min(s.MaxShield(), s.Shield+10)
+func (ship *Ship) Repair(shield bool) bool {
+	if shield && ship.Credits >= 3000 && ship.Shield < ship.MaxShield() {
+		ship.Credits -= 3000
+		ship.Shield = min(ship.MaxShield(), ship.Shield+10)
 		return true
 	}
-	if !shield && s.Credits >= 1000 && s.Life < s.MaxLife() {
-		s.Credits -= 1000
-		s.Life = min(s.MaxLife(), s.Life+10)
+	if !shield && ship.Credits >= 1000 && ship.Life < ship.MaxLife() {
+		ship.Credits -= 1000
+		ship.Life = min(ship.MaxLife(), ship.Life+10)
 		return true
 	}
 	return false

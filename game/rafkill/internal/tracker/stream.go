@@ -54,30 +54,30 @@ func Open(track int) (io.Reader, error) {
 	}
 	stream := &trackerStream{machine: player}
 	mixer := mixing.Mixer{Channels: 2}
-	stream.sampler = sampler.NewSampler(SampleRate, 2, 1, func(p *output.PremixData) {
-		stream.pending = mixer.Flatten(p.SamplesLen, p.Data, p.MixerVolume, sampling.Format16BitLESigned)
+	stream.sampler = sampler.NewSampler(SampleRate, 2, 1, func(premix *output.PremixData) {
+		stream.pending = mixer.Flatten(premix.SamplesLen, premix.Data, premix.MixerVolume, sampling.Format16BitLESigned)
 	})
 	return stream, nil
 }
 
-func (s *trackerStream) Read(dst []byte) (int, error) {
-	n := 0
-	for n < len(dst) {
-		if len(s.pending) == 0 {
-			err := s.machine.Tick(s.sampler)
+func (stream *trackerStream) Read(dst []byte) (int, error) {
+	written := 0
+	for written < len(dst) {
+		if len(stream.pending) == 0 {
+			err := stream.machine.Tick(stream.sampler)
 			if errors.Is(err, song.ErrStopSong) {
-				return n, io.EOF
+				return written, io.EOF
 			}
 			if err != nil {
-				return n, err
+				return written, err
 			}
-			if len(s.pending) == 0 {
-				return n, io.ErrNoProgress
+			if len(stream.pending) == 0 {
+				return written, io.ErrNoProgress
 			}
 		}
-		copied := copy(dst[n:], s.pending)
-		n += copied
-		s.pending = s.pending[copied:]
+		copied := copy(dst[written:], stream.pending)
+		written += copied
+		stream.pending = stream.pending[copied:]
 	}
-	return n, nil
+	return written, nil
 }

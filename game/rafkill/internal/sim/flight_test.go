@@ -7,109 +7,109 @@ import (
 	data "github.com/kazzmir/rafkill"
 )
 
-func flight(t *testing.T) *Flight {
-	t.Helper()
+func flight(test *testing.T) *Flight {
+	test.Helper()
 	levels, err := LoadRules(data.Files)
 	if err != nil {
-		t.Fatal(err)
+		test.Fatal(err)
 	}
 	return NewFlight(NewShip(2), levels[0], 143)
 }
 
-func TestFlightIsDeterministic(t *testing.T) {
-	a, b := flight(t), flight(t)
-	for i := 0; i < 1400; i++ {
-		in := Input{X: float64((i/80)%3 - 1), Fire: true}
-		a.Step(in)
-		b.Step(in)
+func TestFlightIsDeterministic(test *testing.T) {
+	first, second := flight(test), flight(test)
+	for tick := 0; tick < 1400; tick++ {
+		in := Input{MoveX: float64((tick/80)%3 - 1), Fire: true}
+		first.Step(in)
+		second.Step(in)
 	}
-	if len(a.Enemies) == 0 || a.Ship.Credits == 0 {
-		t.Fatal("test never encountered or hit a wave")
+	if len(first.Enemies) == 0 || first.Ship.Credits == 0 {
+		test.Fatal("test never encountered or hit a wave")
 	}
-	if !reflect.DeepEqual(a.Enemies, b.Enemies) || !reflect.DeepEqual(a.Bullets, b.Bullets) || a.Ship != b.Ship {
-		t.Fatal("same seed and input diverged")
-	}
-}
-
-func TestFormationDropsOnlyOnFullClear(t *testing.T) {
-	w := flight(t)
-	w.groups[1] = 2
-	w.groups[2] = 2
-	for _, e := range []Enemy{{Group: 1}, {Group: 2}} {
-		w.leaveGroup(e, true)
-	}
-	if len(w.Drops) != 0 {
-		t.Fatal("premature pickup")
-	}
-	w.leaveGroup(Enemy{Group: 1}, false)
-	w.leaveGroup(Enemy{Group: 2}, true)
-	if len(w.Drops) != 1 || len(w.groups) != 0 {
-		t.Fatal("expected a single group reward")
+	if !reflect.DeepEqual(first.Enemies, second.Enemies) || !reflect.DeepEqual(first.Bullets, second.Bullets) || first.Ship != second.Ship {
+		test.Fatal("same seed and input diverged")
 	}
 }
 
-func TestDamageAndBossCompletion(t *testing.T) {
-	w := flight(t)
-	w.Ship.Shield = 3
-	w.damage(12)
-	w.damage(12)
-	if w.Ship.Shield != 0 || w.Ship.Life != 91 {
-		t.Fatal(w.Ship)
+func TestFormationDropsOnlyOnFullClear(test *testing.T) {
+	world := flight(test)
+	world.groups[1] = 2
+	world.groups[2] = 2
+	for _, enemy := range []Enemy{{Group: 1}, {Group: 2}} {
+		world.leaveGroup(enemy, true)
 	}
-	w.Ticks = w.bossAt - 1
-	w.Step(Input{})
-	if len(w.Enemies) != 1 || !w.Enemies[0].Boss {
-		t.Fatal("no boss")
+	if len(world.Drops) != 0 {
+		test.Fatal("premature pickup")
 	}
-	w.Enemies[0].HP = 0
-	w.Step(Input{})
+	world.leaveGroup(Enemy{Group: 1}, false)
+	world.leaveGroup(Enemy{Group: 2}, true)
+	if len(world.Drops) != 1 || len(world.groups) != 0 {
+		test.Fatal("expected a single group reward")
+	}
+}
+
+func TestDamageAndBossCompletion(test *testing.T) {
+	world := flight(test)
+	world.Ship.Shield = 3
+	world.damage(12)
+	world.damage(12)
+	if world.Ship.Shield != 0 || world.Ship.Life != 91 {
+		test.Fatal(world.Ship)
+	}
+	world.Ticks = world.bossAt - 1
+	world.Step(Input{})
+	if len(world.Enemies) != 1 || !world.Enemies[0].Boss {
+		test.Fatal("no boss")
+	}
+	world.Enemies[0].HP = 0
+	world.Step(Input{})
 	for range 120 {
-		w.Step(Input{})
+		world.Step(Input{})
 	}
-	if w.Status != Cleared {
-		t.Fatal("boss kill did not complete level")
+	if world.Status != Cleared {
+		test.Fatal("boss kill did not complete level")
 	}
-	w = flight(t)
-	w.damage(500)
-	w.Step(Input{})
-	if w.Status != Destroyed {
-		t.Fatal("lethal damage did not end flight")
-	}
-}
-
-func TestAccessoryCyclesWithoutDisablingPrimary(t *testing.T) {
-	w := flight(t)
-	w.Ship.Accessories = [3]int{18, 0, 20}
-	w.Step(Input{Fire: true, Switch: true})
-	if w.Accessory() != 20 || len(w.Bullets) != 3 {
-		t.Fatal("expected the machine gun's two rounds and one accessory projectile")
-	}
-	w.Step(Input{Switch: true})
-	if w.Accessory() != 18 {
-		t.Fatal("accessory selection did not skip empty slots")
+	world = flight(test)
+	world.damage(500)
+	world.Step(Input{})
+	if world.Status != Destroyed {
+		test.Fatal("lethal damage did not end flight")
 	}
 }
 
-func TestLoadoutAndRepair(t *testing.T) {
-	s := NewShip(2)
-	s.Credits = 1000000
-	if s.BuyWeapon(13) || !s.BuyWeapon(4) || !s.BuyWeapon(4) || s.Power[4] != 1 {
-		t.Fatal("slot limit or upgrade")
+func TestAccessoryCyclesWithoutDisablingPrimary(test *testing.T) {
+	world := flight(test)
+	world.Ship.Accessories = [3]int{18, 0, 20}
+	world.Step(Input{Fire: true, Switch: true})
+	if world.Accessory() != 20 || len(world.Bullets) != 3 {
+		test.Fatal("expected the machine gun's two rounds and one accessory projectile")
 	}
-	for _, i := range []int{17, 18, 19} {
-		if !s.BuyWeapon(i) {
-			t.Fatal(i)
+	world.Step(Input{Switch: true})
+	if world.Accessory() != 18 {
+		test.Fatal("accessory selection did not skip empty slots")
+	}
+}
+
+func TestLoadoutAndRepair(test *testing.T) {
+	ship := NewShip(2)
+	ship.Credits = 1000000
+	if ship.BuyWeapon(13) || !ship.BuyWeapon(4) || !ship.BuyWeapon(4) || ship.Power[4] != 1 {
+		test.Fatal("slot limit or upgrade")
+	}
+	for _, index := range []int{17, 18, 19} {
+		if !ship.BuyWeapon(index) {
+			test.Fatal(index)
 		}
 	}
-	if s.BuyWeapon(16) || !s.BuyHull() || s.Rank != 2 || s.Accessories != [3]int{} || !s.Equipped(4) {
-		t.Fatal(s)
+	if ship.BuyWeapon(16) || !ship.BuyHull() || ship.Rank != 2 || ship.Accessories != [3]int{} || !ship.Equipped(4) {
+		test.Fatal(ship)
 	}
-	s.Life -= 7
-	credits := s.Credits
-	if !s.Repair(false) || s.Life != s.MaxLife() || s.Credits != credits-1000 || s.Repair(false) {
-		t.Fatal(s)
+	ship.Life -= 7
+	credits := ship.Credits
+	if !ship.Repair(false) || ship.Life != ship.MaxLife() || ship.Credits != credits-1000 || ship.Repair(false) {
+		test.Fatal(ship)
 	}
-	if !s.SellWeapon(4) || s.Equipped(4) || s.Power[4] != 0 {
-		t.Fatal(s)
+	if !ship.SellWeapon(4) || ship.Equipped(4) || ship.Power[4] != 0 {
+		test.Fatal(ship)
 	}
 }

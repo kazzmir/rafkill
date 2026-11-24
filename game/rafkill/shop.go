@@ -17,30 +17,30 @@ type shopRow struct {
 	act          func() bool
 }
 
-func shopRows(s *sim.Ship, tab int) []shopRow {
+func shopRows(ship *sim.Ship, tab int) []shopRow {
 	if tab == 0 {
-		hull := fmt.Sprintf("%d cr", s.HullCost())
-		if s.HullCost() == 0 {
+		hull := fmt.Sprintf("%d cr", ship.HullCost())
+		if ship.HullCost() == 0 {
 			hull = "MAX RANK"
 		}
 		return []shopRow{
 			{name: "Launch mission", available: true, weapon: -1},
-			{"Repair hull", "1,000 cr", s.Life < s.MaxLife() && s.Credits >= 1000, -1, func() bool { return s.Repair(false) }},
-			{"Recharge shields", "3,000 cr", s.Shield < s.MaxShield() && s.Credits >= 3000, -1, func() bool { return s.Repair(true) }},
-			{"Upgrade hull", hull, s.HullCost() > 0 && s.Credits >= s.HullCost(), -1, s.BuyHull},
+			{"Repair hull", "1,000 cr", ship.Life < ship.MaxLife() && ship.Credits >= 1000, -1, func() bool { return ship.Repair(false) }},
+			{"Recharge shields", "3,000 cr", ship.Shield < ship.MaxShield() && ship.Credits >= 3000, -1, func() bool { return ship.Repair(true) }},
+			{"Upgrade hull", hull, ship.HullCost() > 0 && ship.Credits >= ship.HullCost(), -1, ship.BuyHull},
 			{name: "Return to title", available: true, weapon: -1},
 		}
 	}
 	var rows []shopRow
-	for i, w := range sim.Weapons {
-		if w.Slot != tab-1 {
+	for index, weapon := range sim.Weapons {
+		if weapon.Slot != tab-1 {
 			continue
 		}
-		price, available := s.WeaponCost(i)
+		price, available := ship.WeaponCost(index)
 		detail := fmt.Sprintf("%d cr", price)
-		name := w.Name
-		if s.Equipped(i) {
-			name = fmt.Sprintf("%s  [Lv %d]", name, s.Power[i]+1)
+		name := weapon.Name
+		if ship.Equipped(index) {
+			name = fmt.Sprintf("%s  [Lv %d]", name, ship.Power[index]+1)
 			if available {
 				detail = "UP " + detail
 			} else {
@@ -49,16 +49,16 @@ func shopRows(s *sim.Ship, tab int) []shopRow {
 		} else if !available {
 			detail = "LOCKED"
 		}
-		rows = append(rows, shopRow{name, detail, available && s.Credits >= price, i, func() bool { return s.BuyWeapon(i) }})
+		rows = append(rows, shopRow{name, detail, available && ship.Credits >= price, index, func() bool { return ship.BuyWeapon(index) }})
 	}
 	return rows
 }
 
-func (g *game) shop(yield coroutine.YieldFunc, s *sim.Ship) (bool, error) {
-	g.audio.song(0)
+func (session *game) shop(yield coroutine.YieldFunc, ship *sim.Ship) (bool, error) {
+	session.audio.song(0)
 	tab, row, tick := 0, 0, 0
 	status := "Fit your ship before the next sortie."
-	g.draw = func(dst *ebiten.Image) { g.drawShop(dst, s, tab, row, tick, status) }
+	session.draw = func(dst *ebiten.Image) { session.drawShop(dst, ship, tab, row, tick, status) }
 	for {
 		if err := yield(); err != nil {
 			return false, err
@@ -70,16 +70,16 @@ func (g *game) shop(yield coroutine.YieldFunc, s *sim.Ship) (bool, error) {
 		if pressed(ebiten.KeyL) {
 			return true, nil
 		}
-		n := int(axis(pressed(ebiten.KeyRight, ebiten.KeyD, ebiten.KeyTab), pressed(ebiten.KeyLeft, ebiten.KeyA)))
-		if n != 0 {
-			tab = wrap(tab+n, len(shopTabs))
+		direction := int(axis(pressed(ebiten.KeyRight, ebiten.KeyD, ebiten.KeyTab), pressed(ebiten.KeyLeft, ebiten.KeyA)))
+		if direction != 0 {
+			tab = wrap(tab+direction, len(shopTabs))
 			row = 0
-			g.audio.play(menuSFX, .35)
+			session.audio.play(menuSFX, .35)
 		}
-		rows := shopRows(s, tab)
-		if n := navigation(); n != 0 {
-			row = wrap(row+n, len(rows))
-			g.audio.play(menuSFX, .35)
+		rows := shopRows(ship, tab)
+		if direction := navigation(); direction != 0 {
+			row = wrap(row+direction, len(rows))
+			session.audio.play(menuSFX, .35)
 		}
 		item := rows[row]
 		if accept() {
@@ -91,16 +91,16 @@ func (g *game) shop(yield coroutine.YieldFunc, s *sim.Ship) (bool, error) {
 			}
 			if item.available && item.act != nil && item.act() {
 				status = "Purchase complete."
-				g.audio.play(selectSFX, .4)
-				g.save(*s)
+				session.audio.play(selectSFX, .4)
+				session.save(*ship)
 			} else {
 				status = "Unavailable or insufficient credits."
 			}
 		} else if pressed(ebiten.KeyBackspace, ebiten.KeyDelete) && item.weapon >= 0 {
-			if s.SellWeapon(item.weapon) {
+			if ship.SellWeapon(item.weapon) {
 				status = "Weapon sold."
-				g.audio.play(selectSFX, .4)
-				g.save(*s)
+				session.audio.play(selectSFX, .4)
+				session.save(*ship)
 			} else {
 				status = "This weapon cannot be sold."
 			}

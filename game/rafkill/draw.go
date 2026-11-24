@@ -33,79 +33,79 @@ func makeFont() *text.GoTextFaceSource {
 	return source
 }
 
-func label(dst *ebiten.Image, s string, x, y, size float64, c color.Color) {
-	drawLabel(dst, s, x, y, size, c, text.AlignStart)
+func label(dst *ebiten.Image, content string, posX, posY, size float64, ink color.Color) {
+	drawLabel(dst, content, posX, posY, size, ink, text.AlignStart)
 }
-func centered(dst *ebiten.Image, s string, x, y, size float64, c color.Color) {
-	drawLabel(dst, s, x, y, size, c, text.AlignCenter)
+func centered(dst *ebiten.Image, content string, posX, posY, size float64, ink color.Color) {
+	drawLabel(dst, content, posX, posY, size, ink, text.AlignCenter)
 }
-func drawLabel(dst *ebiten.Image, s string, x, y, size float64, c color.Color, align text.Align) {
+func drawLabel(dst *ebiten.Image, content string, posX, posY, size float64, ink color.Color, align text.Align) {
 	opts := &text.DrawOptions{}
 	opts.PrimaryAlign = align
-	opts.GeoM.Translate(x, y)
-	opts.ColorScale.ScaleWithColor(c)
-	text.Draw(dst, s, &text.GoTextFace{Source: fontSource, Size: size}, opts)
+	opts.GeoM.Translate(posX, posY)
+	opts.ColorScale.ScaleWithColor(ink)
+	text.Draw(dst, content, &text.GoTextFace{Source: fontSource, Size: size}, opts)
 }
 
-func rect(dst *ebiten.Image, x, y, w, h float32, c color.Color) {
-	vector.FillRect(dst, x, y, w, h, c, false)
+func rect(dst *ebiten.Image, posX, posY, width, height float32, fill color.Color) {
+	vector.FillRect(dst, posX, posY, width, height, fill, false)
 }
-func panel(dst *ebiten.Image, x, y, w, h float32) {
-	rect(dst, x, y, w, h, panelColor)
-	rect(dst, x, y, w, 2, edgeColor)
-	rect(dst, x, y+h-1, w, 1, edgeColor)
+func panel(dst *ebiten.Image, posX, posY, width, height float32) {
+	rect(dst, posX, posY, width, height, panelColor)
+	rect(dst, posX, posY, width, 2, edgeColor)
+	rect(dst, posX, posY+height-1, width, 1, edgeColor)
 }
 
-func menuRows(dst *ebiten.Image, x, y, w, step float32, selected int, items []string) {
-	for i, s := range items {
-		at := y + float32(i)*step
-		c := paper
-		if i == selected {
-			rect(dst, x, at, w, step-2, color.RGBA{44, 54, 75, 255})
-			rect(dst, x, at, 3, step-2, amber)
-			c = amber
+func menuRows(dst *ebiten.Image, posX, posY, width, step float32, selected int, items []string) {
+	for index, item := range items {
+		at := posY + float32(index)*step
+		ink := paper
+		if index == selected {
+			rect(dst, posX, at, width, step-2, color.RGBA{44, 54, 75, 255})
+			rect(dst, posX, at, 3, step-2, amber)
+			ink = amber
 		}
-		label(dst, s, float64(x+13), float64(at+3), 17, c)
+		label(dst, item, float64(posX+13), float64(at+3), 17, ink)
 	}
 }
 
-func (g *game) drawTitleBackdrop(dst *ebiten.Image) {
-	dst.DrawImage(g.art.title, nil)
+func (session *game) drawTitleBackdrop(dst *ebiten.Image) {
+	dst.DrawImage(session.art.title, nil)
 	rect(dst, 0, 157, sim.Width, sim.Height-157, color.NRGBA{3, 6, 16, 105})
 }
 
-func (g *game) drawTitle(dst *ebiten.Image, choice int) {
-	g.drawTitleBackdrop(dst)
+func (session *game) drawTitle(dst *ebiten.Image, choice int) {
+	session.drawTitleBackdrop(dst)
 	panel(dst, 130, 175, 380, 240)
 	label(dst, "FLIGHT CONTROL", 154, 187, 14, cyan)
 	resume := "Continue"
-	if g.checkpoint == nil {
+	if session.checkpoint == nil {
 		resume += "  (no checkpoint)"
 	}
-	menuRows(dst, 151, 211, 338, 29, choice, []string{resume, "New campaign", "Difficulty: " + difficultyNames[g.difficulty-1], "Options", "Flight manual", "Quit"})
-	if g.notice != "" {
-		centered(dst, g.notice, 320, 428, 13, amber)
+	menuRows(dst, 151, 211, 338, 29, choice, []string{resume, "New campaign", "Difficulty: " + difficultyNames[session.difficulty-1], "Options", "Flight manual", "Quit"})
+	if session.notice != "" {
+		centered(dst, session.notice, 320, 428, 13, amber)
 	}
 	centered(dst, "↑ / ↓  SELECT     ENTER  CONFIRM     F11  FULLSCREEN", 320, 453, 13, paper)
 }
 
-func (g *game) message(yield coroutine.YieldFunc, title string, lines []string) error {
-	prev := g.draw
-	g.draw = func(dst *ebiten.Image) {
+func (session *game) message(yield coroutine.YieldFunc, title string, lines []string) error {
+	prev := session.draw
+	session.draw = func(dst *ebiten.Image) {
 		if prev != nil {
 			prev(dst)
 		}
 		rect(dst, 0, 0, sim.Width, sim.Height, color.NRGBA{0, 0, 0, 140})
 		height := float32(99 + len(lines)*25)
-		y := (sim.Height - height) / 2
-		panel(dst, 38, y, 564, height)
-		centered(dst, title, 320, float64(y)+16, 25, amber)
-		for i, s := range lines {
-			centered(dst, s, 320, float64(y)+54+float64(i)*25, 15, paper)
+		top := (sim.Height - height) / 2
+		panel(dst, 38, top, 564, height)
+		centered(dst, title, 320, float64(top)+16, 25, amber)
+		for lineIndex, line := range lines {
+			centered(dst, line, 320, float64(top)+54+float64(lineIndex)*25, 15, paper)
 		}
-		centered(dst, "ENTER / ESC  TO CONTINUE", 320, float64(y+height)-32, 13, subdued)
+		centered(dst, "ENTER / ESC  TO CONTINUE", 320, float64(top+height)-32, 13, subdued)
 	}
-	defer func() { g.draw = prev }()
+	defer func() { session.draw = prev }()
 	for {
 		if err := yield(); err != nil {
 			return err
@@ -116,85 +116,85 @@ func (g *game) message(yield coroutine.YieldFunc, title string, lines []string) 
 	}
 }
 
-func (g *game) sprite(dst *ebiten.Image, id int, x, y, scale, rotation, alpha float64) {
-	img := g.art.sprites[id]
+func (session *game) sprite(dst *ebiten.Image, id int, centerX, centerY, scale, rotation, alpha float64) {
+	img := session.art.sprites[id]
 	var opts ebiten.DrawImageOptions
 	opts.GeoM.Translate(-float64(img.Bounds().Dx())/2, -float64(img.Bounds().Dy())/2)
 	opts.GeoM.Scale(scale, scale)
 	opts.GeoM.Rotate(rotation)
-	opts.GeoM.Translate(math.Round(x), math.Round(y))
+	opts.GeoM.Translate(math.Round(centerX), math.Round(centerY))
 	opts.ColorScale.ScaleAlpha(float32(alpha))
 	dst.DrawImage(img, &opts)
 }
 
-func (g *game) drawShop(dst *ebiten.Image, s *sim.Ship, tab, selected, tick int, status string) {
-	dst.DrawImage(g.art.shop, nil)
+func (session *game) drawShop(dst *ebiten.Image, ship *sim.Ship, tab, selected, tick int, status string) {
+	dst.DrawImage(session.art.shop, nil)
 	panel(dst, 20, 20, 600, 73)
 	label(dst, "RAF KILL / HANGAR", 36, 31, 25, amber)
-	label(dst, fmt.Sprintf("NEXT SORTIE: SECTOR %02d / %02d", s.Stage, sim.StageCount), 36, 64, 13, cyan)
-	drawLabel(dst, fmt.Sprintf("%d CR", s.Credits), 603, 41, 22, paper, text.AlignEnd)
-	for i, name := range shopTabs {
-		x := float32(20 + i*86)
-		c := panelColor
+	label(dst, fmt.Sprintf("NEXT SORTIE: SECTOR %02d / %02d", ship.Stage, sim.StageCount), 36, 64, 13, cyan)
+	drawLabel(dst, fmt.Sprintf("%d CR", ship.Credits), 603, 41, 22, paper, text.AlignEnd)
+	for tabIndex, name := range shopTabs {
+		tabX := float32(20 + tabIndex*86)
+		fill := panelColor
 		ink := subdued
-		if i == tab {
-			c = color.NRGBA{44, 54, 75, 255}
+		if tabIndex == tab {
+			fill = color.NRGBA{44, 54, 75, 255}
 			ink = amber
-			rect(dst, x, 101, 83, 2, amber)
+			rect(dst, tabX, 101, 83, 2, amber)
 		}
-		rect(dst, x, 103, 83, 29, c)
-		centered(dst, name, float64(x)+41, 109, 14, ink)
+		rect(dst, tabX, 103, 83, 29, fill)
+		centered(dst, name, float64(tabX)+41, 109, 14, ink)
 	}
 	panel(dst, 20, 145, 393, 233)
-	for i, row := range shopRows(s, tab) {
-		y := float32(159 + i*40)
+	for rowIndex, row := range shopRows(ship, tab) {
+		rowY := float32(159 + rowIndex*40)
 		ink := paper
 		if !row.available {
 			ink = subdued
 		}
-		if i == selected {
-			rect(dst, 32, y, 369, 37, color.RGBA{44, 54, 75, 255})
-			rect(dst, 32, y, 3, 37, amber)
+		if rowIndex == selected {
+			rect(dst, 32, rowY, 369, 37, color.RGBA{44, 54, 75, 255})
+			rect(dst, 32, rowY, 3, 37, amber)
 			if row.available {
 				ink = amber
 			}
 		}
-		label(dst, row.name, 43, float64(y)+8, 17, ink)
-		drawLabel(dst, row.detail, 388, float64(y)+9, 14, ink, text.AlignEnd)
+		label(dst, row.name, 43, float64(rowY)+8, 17, ink)
+		drawLabel(dst, row.detail, 388, float64(rowY)+9, 14, ink, text.AlignEnd)
 	}
 	panel(dst, 425, 145, 195, 233)
-	centered(dst, fmt.Sprintf("HULL / MK %d", s.Rank), 522, 159, 15, cyan)
-	g.sprite(dst, hullSprite+(s.Rank-1)*9+4+(tick/18%9-4)/2, 522, 245, 1.7, 0, 1)
-	bar(dst, 445, 298, 155, s.Life, s.MaxLife(), red)
-	bar(dst, 445, 317, 155, s.Shield, s.MaxShield(), cyan)
-	centered(dst, fmt.Sprintf("%d / %d GUN BANKS", equipped(s.Guns[:]), s.Slots()), 522, 340, 12, paper)
+	centered(dst, fmt.Sprintf("HULL / MK %d", ship.Rank), 522, 159, 15, cyan)
+	session.sprite(dst, hullSprite+(ship.Rank-1)*9+4+(tick/18%9-4)/2, 522, 245, 1.7, 0, 1)
+	bar(dst, 445, 298, 155, ship.Life, ship.MaxLife(), red)
+	bar(dst, 445, 317, 155, ship.Shield, ship.MaxShield(), cyan)
+	centered(dst, fmt.Sprintf("%d / %d GUN BANKS", equipped(ship.Guns[:]), ship.Slots()), 522, 340, 12, paper)
 	panel(dst, 20, 390, 600, 69)
 	label(dst, status, 34, 399, 14, amber)
-	if g.notice != "" {
-		drawLabel(dst, g.notice, 607, 399, 13, red, text.AlignEnd)
+	if session.notice != "" {
+		drawLabel(dst, session.notice, 607, 399, 13, red, text.AlignEnd)
 	}
 	label(dst, "← / →  BANK   ENTER  BUY   DEL  SELL   L  LAUNCH   ESC  BACK", 34, 432, 13, paper)
 }
 
 func equipped(guns []int) int {
-	n := 0
+	count := 0
 	for _, id := range guns {
 		if id != 0 {
-			n++
+			count++
 		}
 	}
-	return n
+	return count
 }
 
-func bar(dst *ebiten.Image, x, y, w float32, value, maxValue int, fill color.Color) {
-	rect(dst, x, y, w, 8, color.RGBA{35, 45, 58, 255})
-	rect(dst, x, y, w*float32(value)/float32(maxValue), 8, fill)
+func bar(dst *ebiten.Image, posX, posY, width float32, value, maxValue int, fill color.Color) {
+	rect(dst, posX, posY, width, 8, color.RGBA{35, 45, 58, 255})
+	rect(dst, posX, posY, width*float32(value)/float32(maxValue), 8, fill)
 }
 
-func (g *game) drawFlight(dst, bg *ebiten.Image, w *sim.Flight, paused bool) {
-	if g.background {
-		y := int(float64(w.Ticks)*1.55) % sim.Height
-		for _, at := range []int{y - sim.Height, y} {
+func (session *game) drawFlight(dst, bg *ebiten.Image, flight *sim.Flight, paused bool) {
+	if session.background {
+		scroll := int(float64(flight.Ticks)*1.55) % sim.Height
+		for _, at := range []int{scroll - sim.Height, scroll} {
 			var opts ebiten.DrawImageOptions
 			opts.GeoM.Translate(0, float64(at))
 			dst.DrawImage(bg, &opts)
@@ -203,78 +203,78 @@ func (g *game) drawFlight(dst, bg *ebiten.Image, w *sim.Flight, paused bool) {
 	} else {
 		dst.Fill(color.RGBA{8, 12, 23, 255})
 	}
-	for i := 0; i < 50; i++ {
-		x := float32((53*i*i + 97*i + 71) % sim.Width)
-		y := float32((97*i + 86 + w.Ticks/(1+i%3)) % sim.Height)
-		rect(dst, x, y, 1, 1, color.NRGBA{180, 216, 240, byte(55 + 17*(i%8))})
+	for star := 0; star < 50; star++ {
+		starX := float32((53*star*star + 97*star + 71) % sim.Width)
+		starY := float32((97*star + 86 + flight.Ticks/(1+star%3)) % sim.Height)
+		rect(dst, starX, starY, 1, 1, color.NRGBA{180, 216, 240, byte(55 + 17*(star%8))})
 	}
-	for _, e := range w.Enemies {
-		id, angle := enemySprite+e.Hull, 0.0
-		if e.Boss {
+	for _, enemy := range flight.Enemies {
+		id, angle := enemySprite+enemy.Hull, 0.0
+		if enemy.Boss {
 			id = bossSprite
 		}
-		if e.Meteor {
-			id = meteorSprite + e.Age/4%20
-			angle = float64(e.Age) * .016
+		if enemy.Meteor {
+			id = meteorSprite + enemy.Age/4%20
+			angle = float64(enemy.Age) * .016
 		}
 		alpha := 1.0
-		if e.Flash > 0 {
+		if enemy.Flash > 0 {
 			alpha = .55
 		}
-		g.sprite(dst, id, e.Pos.X, e.Pos.Y, 1, angle, alpha)
-		if e.Boss {
-			bar(dst, 220, 53, 200, e.HP, e.MaxHP, amber)
+		session.sprite(dst, id, enemy.Pos.Horizontal, enemy.Pos.Vertical, 1, angle, alpha)
+		if enemy.Boss {
+			bar(dst, 220, 53, 200, enemy.HP, enemy.MaxHP, amber)
 			centered(dst, "SECTOR GUARDIAN", 320, 62, 12, paper)
 		}
 	}
-	for _, d := range w.Drops {
-		id := coinSprite + d.Age/3%20
-		switch d.Kind {
+	for _, drop := range flight.Drops {
+		id := coinSprite + drop.Age/3%20
+		switch drop.Kind {
 		case sim.Health:
-			id = healthSprite + d.Age/3%21
+			id = healthSprite + drop.Age/3%21
 		case sim.Power:
-			id = powerSprite + d.Age/3%14
+			id = powerSprite + drop.Age/3%14
 		case sim.WeaponUp:
-			id = weaponUpSprite + d.Age/3%20
+			id = weaponUpSprite + drop.Age/3%20
 		}
-		g.sprite(dst, id, d.Pos.X, d.Pos.Y, 1, 0, 1)
+		session.sprite(dst, id, drop.Pos.Horizontal, drop.Pos.Vertical, 1, 0, 1)
 	}
-	for _, b := range w.Bullets {
-		g.drawBullet(dst, b)
+	for _, bullet := range flight.Bullets {
+		session.drawBullet(dst, bullet)
 	}
-	if w.Ship.Life > 0 && (w.Hit/3)%2 == 0 {
-		g.sprite(dst, hullSprite+(w.Ship.Rank-1)*9+4+w.Bank, w.Player.X, w.Player.Y, 1, 0, 1)
-		if w.Hit > 0 && w.Ship.Shield > 0 {
-			vector.StrokeCircle(dst, float32(w.Player.X), float32(w.Player.Y), 25, 2, cyan, true)
+	if flight.Ship.Life > 0 && (flight.Hit/3)%2 == 0 {
+		session.sprite(dst, hullSprite+(flight.Ship.Rank-1)*9+4+flight.Bank, flight.Player.Horizontal, flight.Player.Vertical, 1, 0, 1)
+		if flight.Hit > 0 && flight.Ship.Shield > 0 {
+			vector.StrokeCircle(dst, float32(flight.Player.Horizontal), float32(flight.Player.Vertical), 25, 2, cyan, true)
 		}
 	}
-	for _, b := range w.Bursts {
-		if b.Age >= 60 {
+	for _, burst := range flight.Bursts {
+		if burst.Age >= 60 {
 			continue
 		}
-		id := explosionSprite + b.Age/2
+		id := explosionSprite + burst.Age/2
 		scale := 1.0
-		if b.Large {
-			id = largeBurstSprite + min(28, b.Age/2)
+		if burst.Large {
+			id = largeBurstSprite + min(28, burst.Age/2)
 			scale = 1.7
 		}
-		g.sprite(dst, id, b.Pos.X, b.Pos.Y, scale, 0, 1)
+		session.sprite(dst, id, burst.Pos.Horizontal, burst.Pos.Vertical, scale, 0, 1)
 	}
 	panel(dst, 0, 0, sim.Width, 43)
 	label(dst, "HULL", 13, 5, 12, paper)
 	label(dst, "SHIELD", 13, 22, 12, paper)
-	bar(dst, 68, 9, 110, w.Ship.Life, w.Ship.MaxLife(), red)
-	bar(dst, 68, 26, 110, w.Ship.Shield, w.Ship.MaxShield(), cyan)
-	centered(dst, fmt.Sprintf("SECTOR %02d / %02d", w.Ship.Stage, sim.StageCount), 320, 7, 16, amber)
+	bar(dst, 68, 9, 110, flight.Ship.Life, flight.Ship.MaxLife(), red)
+	bar(dst, 68, 26, 110, flight.Ship.Shield, flight.Ship.MaxShield(), cyan)
+	centered(dst, fmt.Sprintf("SECTOR %02d / %02d", flight.Ship.Stage, sim.StageCount), 320, 7, 16, amber)
 	bank := "PRIMARY"
-	if id := w.Accessory(); id != 0 {
+	if id := flight.Accessory(); id != 0 {
 		bank = "AUX: " + sim.Weapons[id-1].Name
 	}
 	centered(dst, bank, 320, 25, 11, subdued)
-	drawLabel(dst, fmt.Sprintf("%d CR", w.Ship.Credits), 627, 10, 17, paper, text.AlignEnd)
-	if w.Ticks < 130 {
+	drawLabel(dst, fmt.Sprintf("%d CR", flight.Ship.Credits), 627, 10, 17, paper, text.AlignEnd)
+	if flight.Ticks < 130 {
 		panel(dst, 160, 191, 320, 62)
-		centered(dst, fmt.Sprintf("ENTERING SECTOR %02d", w.Ship.Stage), 320, 207, 24, amber)
+		centered(dst, fmt.Sprintf("ENTERING SECTOR %02d", flight.Ship.Stage), 320, 207, 24, amber)
 	}
 	if paused {
 		rect(dst, 0, 0, sim.Width, sim.Height, color.NRGBA{0, 0, 0, 148})
@@ -284,30 +284,30 @@ func (g *game) drawFlight(dst, bg *ebiten.Image, w *sim.Flight, paused bool) {
 	}
 }
 
-func (g *game) drawBullet(dst *ebiten.Image, b sim.Bullet) {
-	x, y, r := float32(b.Pos.X), float32(b.Pos.Y), float32(b.Radius)
-	if b.Pattern == sim.Swirl {
-		g.sprite(dst, twirlSprite, b.Pos.X, b.Pos.Y, 1, float64(b.Age)*.2, 1)
+func (session *game) drawBullet(dst *ebiten.Image, bullet sim.Bullet) {
+	posX, posY, radius := float32(bullet.Pos.Horizontal), float32(bullet.Pos.Vertical), float32(bullet.Radius)
+	if bullet.Pattern == sim.Swirl {
+		session.sprite(dst, twirlSprite, bullet.Pos.Horizontal, bullet.Pos.Vertical, 1, float64(bullet.Age)*.2, 1)
 		return
 	}
-	if b.Pattern == sim.Chain {
-		g.sprite(dst, chainSprite, b.Pos.X, b.Pos.Y, 1, float64(b.Age)*.2, 1)
+	if bullet.Pattern == sim.Chain {
+		session.sprite(dst, chainSprite, bullet.Pos.Horizontal, bullet.Pos.Vertical, 1, float64(bullet.Age)*.2, 1)
 		return
 	}
-	if !b.Friendly {
-		vector.FillCircle(dst, x, y, r, color.RGBA{244, 92, 44, 255}, true)
-		vector.FillCircle(dst, x, y, r*.48, amber, true)
+	if !bullet.Friendly {
+		vector.FillCircle(dst, posX, posY, radius, color.RGBA{244, 92, 44, 255}, true)
+		vector.FillCircle(dst, posX, posY, radius*.48, amber, true)
 		return
 	}
-	switch b.Pattern {
+	switch bullet.Pattern {
 	case sim.Pulse, sim.Saber:
-		vector.StrokeCircle(dst, x, y, r, 2, cyan, true)
-		vector.FillCircle(dst, x, y, r*.37, paper, true)
+		vector.StrokeCircle(dst, posX, posY, radius, 2, cyan, true)
+		vector.FillCircle(dst, posX, posY, radius*.37, paper, true)
 	case sim.Seeker, sim.Missile:
-		vector.StrokeLine(dst, x, y, x-float32(b.Velocity.X), y-float32(b.Velocity.Y), 6, amber, true)
-		vector.FillCircle(dst, x, y, 3, paper, true)
+		vector.StrokeLine(dst, posX, posY, posX-float32(bullet.Velocity.Horizontal), posY-float32(bullet.Velocity.Vertical), 6, amber, true)
+		vector.FillCircle(dst, posX, posY, 3, paper, true)
 	default:
-		vector.StrokeLine(dst, x, y, x-float32(b.Velocity.X), y-float32(b.Velocity.Y), r, cyan, true)
-		vector.FillCircle(dst, x, y, 1.5, paper, true)
+		vector.StrokeLine(dst, posX, posY, posX-float32(bullet.Velocity.Horizontal), posY-float32(bullet.Velocity.Vertical), radius, cyan, true)
+		vector.FillCircle(dst, posX, posY, 1.5, paper, true)
 	}
 }
