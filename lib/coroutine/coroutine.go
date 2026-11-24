@@ -1,84 +1,75 @@
 package coroutine
 
 import (
-    "fmt"
+	"errors"
+	"sync"
 )
 
-// TODO: support return values of an arbitrary type T
-// Allow main function to cancel the coroutine?
-
+// Coroutine runs one section of work at a time, stopping at each yield until Run resumes it.
 type Coroutine struct {
-    yieldFrom chan struct{}
-    yieldTo chan struct{}
-    errorOut *error
-    stopped bool
+	resume, yielded chan struct{}
+	cancel, done    chan struct{}
+	stop            sync.Once
+	run             sync.Mutex
+	result          error // published by closing done
 }
 
 type YieldFunc func() error
-
 type AcceptYieldFunc func(yield YieldFunc) error
 
-var CoroutineFinished = fmt.Errorf("coroutine finished")
-var CoroutineCancelled = fmt.Errorf("coroutine cancelled")
+var CoroutineFinished = errors.New("coroutine finished")
+var CoroutineCancelled = errors.New("coroutine cancelled")
 
 func MakeCoroutine(user AcceptYieldFunc) *Coroutine {
-    yieldTo := make(chan struct{})
-    yieldFrom := make(chan struct{})
-
-    coroutineError := CoroutineFinished
-
-    coroutine := &Coroutine{
-        yieldFrom: yieldFrom,
-        yieldTo: yieldTo,
-        errorOut: &coroutineError,
-    }
-
-    go func(){
-        defer func(){
-            coroutine.stopped = true
-            close(yieldTo)
-        }()
-        <-yieldFrom
-        err := user(func() error {
-            yieldTo <- struct{}{}
-            _, ok := <-yieldFrom
-
-            if !ok {
-                return CoroutineCancelled
-            }
-
-            return nil
-        })
-        if err != nil {
-            coroutineError = err
-        }
-    }()
-
-    return coroutine
+	c := &Coroutine{resume: make(chan struct{}), yielded: make(chan struct{}), cancel: make(chan struct{}), done: make(chan struct{})}
+	go func() {
+		defer close(c.done)
+		select {
+		case <-c.cancel:
+			c.result = CoroutineCancelled
+			return
+		case <-c.resume:
+		}
+		c.result = user(func() error {
+			select {
+			case <-c.cancel:
+				return CoroutineCancelled
+			case c.yielded <- struct{}{}:
+			}
+			select {
+			case <-c.cancel:
+				return CoroutineCancelled
+			case <-c.resume:
+				return nil
+			}
+		})
+		if c.result == nil {
+			c.result = CoroutineFinished
+		}
+	}()
+	return c
 }
 
-func (coro *Coroutine) Stop() {
-    if !coro.stopped {
-        coro.stopped = true
-        close(coro.yieldFrom)
-    }
-}
+// Stop requests cancellation. A running callback must check the error from yield.
+func (c *Coroutine) Stop() { c.stop.Do(func() { close(c.cancel) }) }
 
-/* nil return means the coroutine is still running.
- * CoroutineFinished means the coroutine has finished.
- * any other non-nil error is an error from the user's function
- */
-func (coro *Coroutine) Run() error {
-    if coro.stopped {
-        // wait for yieldTo to be closed
-        <-coro.yieldTo
-        return CoroutineCancelled
-    }
-    coro.yieldFrom <- struct{}{}
-    _, ok := <-coro.yieldTo
-    if !ok {
-        close(coro.yieldFrom)
-        return *coro.errorOut
-    }
-    return nil
+// Run resumes work and waits for the next yield or for the callback to return.
+// A nil result means the coroutine yielded. Otherwise it has exited.
+func (c *Coroutine) Run() error {
+	c.run.Lock()
+	defer c.run.Unlock()
+	select {
+	case <-c.done:
+		return c.result
+	case <-c.cancel:
+		<-c.done
+		return c.result
+	case c.resume <- struct{}{}:
+	}
+	select {
+	case <-c.yielded:
+		return nil
+	case <-c.done:
+		return c.result
+	}
 }
