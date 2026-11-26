@@ -69,6 +69,7 @@ type Bullet struct {
 	fragmentHits                     int
 	trackerTarget                    uint64
 	trackerHeading, trackerLife      int
+	trackerLifetime                  int
 	trackerContacts                  []uint64
 	stickyTarget                     uint64
 	stickyOffset                     Point
@@ -544,7 +545,12 @@ func (flight *Flight) damage(damage int) {
 }
 
 func (flight *Flight) updateBullets() {
-	flight.Bullets = slices.DeleteFunc(flight.Bullets, func(bullet Bullet) bool { return bullet.Pattern != Tracker && bullet.Age >= 230 })
+	flight.Bullets = slices.DeleteFunc(flight.Bullets, func(bullet Bullet) bool {
+		if bullet.Pattern == Tracker {
+			return bullet.Age >= bullet.trackerLifetime
+		}
+		return bullet.Age >= 230
+	})
 	keep := flight.Bullets[:0]
 	// Add impact fragments after iterating so they cannot overwrite unread bullets.
 	var fragments []Bullet

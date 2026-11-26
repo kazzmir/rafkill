@@ -15,6 +15,7 @@ func (flight *Flight) fireTracker(power, damage int) {
 		flight.Bullets = append(flight.Bullets, Bullet{
 			Pos: origin, Friendly: true, Pattern: Tracker, Damage: damage, Radius: 3,
 			trackerHeading: 90, trackerLife: 10 + power*8,
+			trackerLifetime: (5 + power) * TicksPerSecond,
 		})
 	}
 }

@@ -6,6 +6,26 @@ import (
 	"testing"
 )
 
+func TestTrackerLifetimeByPower(test *testing.T) {
+	for power := range 5 {
+		flight := NewGunRange().Flight
+		flight.fireTracker(power, 2)
+		orb := flight.Bullets[0]
+		lifetime := (5 + power) * TicksPerSecond
+		// Start just before expiration, on screen, to isolate age from culling.
+		orb.Age = lifetime - 1
+		flight.Bullets = []Bullet{orb}
+		flight.updateBullets()
+		if len(flight.Bullets) != 1 || flight.Bullets[0].Age != lifetime {
+			test.Fatalf("power %d: orb expired before its last tick", power+1)
+		}
+		flight.updateBullets()
+		if len(flight.Bullets) != 0 {
+			test.Fatalf("power %d: orb survived past %d ticks", power+1, lifetime)
+		}
+	}
+}
+
 func TestTrackerVolumeAndSpeed(test *testing.T) {
 	for power := 0; power <= 4; power++ {
 		flight := NewGunRange().Flight
