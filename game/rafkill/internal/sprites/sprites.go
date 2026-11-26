@@ -100,13 +100,18 @@ func (sheet Sheet) DrawBullet(dst *ebiten.Image, bullet sim.Bullet) {
 		vector.FillCircle(dst, posX, posY, radius, ink, false)
 	case sim.Shatter:
 		vector.FillCircle(dst, posX, posY, radius, color.RGBA{255, 20, 30, 255}, false)
-	case sim.Machine, sim.Radix, sim.ShatterFragment:
+	case sim.Machine, sim.Radix, sim.ShatterFragment, sim.FindGun:
 		ink := color.RGBA{255, 255, 255, 255}
 		switch bullet.MachineStrength {
 		case 2:
 			ink = color.RGBA{40, 210, 95, 255}
 		case 3:
 			ink = color.RGBA{216, 133, 242, 255}
+		default:
+			strength := bullet.MachineStrength % 255
+			if strength > 0 {
+				ink = color.RGBA{uint8(strength * 11 % 255), uint8((strength*2 + 150) % 255), uint8((strength*14 + 100) % 255), 255}
+			}
 		}
 		vector.FillCircle(dst, posX, posY, radius, ink, true)
 	case sim.SmallPulse, sim.LargePulse, sim.NovaPulse:
@@ -125,7 +130,7 @@ func (sheet Sheet) DrawBullet(dst *ebiten.Image, bullet sim.Bullet) {
 			vector.StrokeLine(dst, posX, posY, tailX, tailY, 1, color.RGBA{255, 243, 48, 255}, false)
 		}
 		vector.FillRect(dst, posX, posY, 1, 1, color.RGBA{255, 20, 20, 255}, false)
-	case sim.Seeker, sim.Missile:
+	case sim.Missile:
 		vector.StrokeLine(dst, posX, posY, posX-float32(bullet.Velocity.Horizontal), posY-float32(bullet.Velocity.Vertical), 6, amber, true)
 		vector.FillCircle(dst, posX, posY, 3, paper, true)
 	default:

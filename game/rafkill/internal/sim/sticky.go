@@ -29,11 +29,7 @@ func (flight *Flight) stepSticky(bomb *Bullet) bool {
 				if target.HP <= 0 || !enemyHit(target, bomb.Pos, bomb.Radius) {
 					continue
 				}
-				if target.stickyID == 0 {
-					flight.nextStickyID++
-					target.stickyID = flight.nextStickyID
-				}
-				bomb.stickyTarget = target.stickyID
+				bomb.stickyTarget = flight.enemyID(target)
 				bomb.stickyOffset = bomb.Pos.sub(target.Pos)
 				bomb.stickyFuse = stickyFuseTicks
 				bomb.Velocity = Point{}
@@ -46,7 +42,7 @@ func (flight *Flight) stepSticky(bomb *Bullet) bool {
 		attached := false
 		for index := range flight.Enemies {
 			target := &flight.Enemies[index]
-			if target.stickyID == bomb.stickyTarget && target.HP > 0 {
+			if target.id == bomb.stickyTarget && target.HP > 0 {
 				bomb.Pos = target.Pos.add(bomb.stickyOffset)
 				attached = true
 				break

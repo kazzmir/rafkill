@@ -41,11 +41,6 @@ func (rangeState *GunRange) Step(input Input) {
 	flight.Events = flight.Events[:0]
 	flight.movePlayer(input)
 	flight.tickCooldowns()
-	if input.Fire {
-		flight.fireWeapon(rangeState.WeaponIndex, rangeState.Power)
-	} else {
-		flight.beam.resetBurst()
-	}
 	if !rangeState.Targets {
 		flight.Enemies = flight.Enemies[:0]
 	} else if len(flight.Enemies) == 0 {
@@ -55,6 +50,11 @@ func (rangeState *GunRange) Step(input Input) {
 	}
 	for index := range flight.Enemies {
 		flight.Enemies[index].Flash = max(0, flight.Enemies[index].Flash-1)
+	}
+	if input.Fire {
+		flight.fireWeapon(rangeState.WeaponIndex, rangeState.Power)
+	} else {
+		flight.beam.resetBurst()
 	}
 	flight.updateBullets()
 	for index := range flight.Enemies {

@@ -53,7 +53,8 @@ type Enemy struct {
 	Boss, Meteor                       bool
 	drift                              Point
 	move, gun, fireAt                  int
-	stickyID                           uint64
+	id                                 uint64
+	velocity                           Point
 }
 
 type Bullet struct {
@@ -122,7 +123,8 @@ type Flight struct {
 	cooldown                                             [WeaponCount]int
 	machineAngle, radixAngle                             int
 	beam                                                 beamState
-	nextStickyID                                         uint64
+	nextEnemyID                                          uint64
+	findTargets                                          [5]uint64
 	groups                                               map[int]int // count of live members, including those still entering the screen
 	nextGroup, bossAt, meteorFrom, meteorUntil, supplyAt int
 	spawnedBoss                                          bool
@@ -323,6 +325,10 @@ func (flight *Flight) fireWeapon(index, power int) {
 		return
 	}
 	weapon := Weapons[index]
+	if weapon.Pattern == FindGun {
+		flight.fireFindGun(index, power)
+		return
+	}
 	if weapon.Pattern == Beam {
 		flight.fireBeam(index, power, weapon)
 		return
@@ -380,7 +386,7 @@ func (flight *Flight) fireWeapon(index, power int) {
 	case Bolt:
 		speed = 15
 		radius = 6
-	case Seeker, Missile:
+	case Missile:
 		speed = 6
 		radius = 6
 	case Pulse, Saber:
@@ -393,6 +399,7 @@ func (flight *Flight) fireWeapon(index, power int) {
 }
 
 func (flight *Flight) moveEnemy(enemy *Enemy) {
+	previous := enemy.Pos
 	enemy.Age++
 	if enemy.Flash > 0 {
 		enemy.Flash--
@@ -429,6 +436,7 @@ func (flight *Flight) moveEnemy(enemy *Enemy) {
 			enemy.Pos.Horizontal = clamp(enemy.Pos.Horizontal, 22, Width-22)
 		}
 	}
+	enemy.velocity = enemy.Pos.sub(previous)
 	if !enemy.Meteor && enemy.Pos.Vertical > 10 && enemy.Pos.Vertical < Height-20 && enemy.Age >= enemy.fireAt && flight.clearedAt == 0 {
 		flight.enemyFire(enemy)
 	}
@@ -552,7 +560,7 @@ func (flight *Flight) updateBullets() {
 			continue
 		}
 		bullet.Age++
-		if bullet.Friendly && (bullet.Pattern == Seeker || bullet.Pattern == Missile) {
+		if bullet.Friendly && bullet.Pattern == Missile {
 			best := 230.0
 			var target *Enemy
 			for index := range flight.Enemies {
