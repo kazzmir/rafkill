@@ -53,6 +53,7 @@ type Enemy struct {
 	Boss, Meteor                       bool
 	drift                              Point
 	move, gun, fireAt                  int
+	stickyID                           uint64
 }
 
 type Bullet struct {
@@ -64,6 +65,9 @@ type Bullet struct {
 	BeamLength, BeamAngle, BeamPower int
 	TaurusShade, TaurusPower         int
 	fragmentHits                     int
+	stickyTarget                     uint64
+	stickyOffset                     Point
+	stickyFuse, blastFrame           int
 	taurusPhase                      int
 	taurusCenter                     Point
 }
@@ -97,6 +101,7 @@ const (
 	HitSound
 	BossSound
 	ShatterSound
+	StickySound
 )
 
 type Flight struct {
@@ -116,6 +121,7 @@ type Flight struct {
 	cooldown                                             [WeaponCount]int
 	machineAngle, radixAngle                             int
 	beam                                                 beamState
+	nextStickyID                                         uint64
 	groups                                               map[int]int // count of live members, including those still entering the screen
 	nextGroup, bossAt, meteorFrom, meteorUntil, supplyAt int
 	spawnedBoss                                          bool
@@ -321,7 +327,7 @@ func (flight *Flight) fireWeapon(index, power int) {
 		return
 	}
 	switch weapon.Pattern {
-	case Radix, Spread, Taurus, MiniMissile, Shatter, Yehat, Arc:
+	case Radix, Spread, Taurus, MiniMissile, Shatter, Yehat, Arc, StickyBomb:
 		flight.cooldown[index] = weapon.Delay
 		flight.event(ShotSound)
 		switch weapon.Pattern {
@@ -342,6 +348,8 @@ func (flight *Flight) fireWeapon(index, power int) {
 			flight.fireYehat(weapon.Damage + power*6)
 		case Arc:
 			flight.fireArc(weapon.Damage + power*2)
+		case StickyBomb:
+			flight.fireStickyBomb(weapon.Damage + power*3)
 		}
 		return
 	}
@@ -520,6 +528,12 @@ func (flight *Flight) updateBullets() {
 	// Add impact fragments after iterating so they cannot overwrite unread bullets.
 	var fragments []Bullet
 	for _, bullet := range flight.Bullets {
+		if bullet.Pattern == StickyBomb || bullet.Pattern == StickyBlast {
+			if flight.stepSticky(&bullet) {
+				keep = append(keep, bullet)
+			}
+			continue
+		}
 		if bullet.Pattern == Beam {
 			if bullet.Age == 0 {
 				flight.hitWithBeam(bullet)

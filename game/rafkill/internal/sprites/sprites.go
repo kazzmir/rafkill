@@ -14,9 +14,10 @@ import (
 )
 
 const (
-	twirlSprite = 1
-	chainSprite = 2
-	hullSprite  = 112
+	twirlSprite  = 1
+	chainSprite  = 2
+	hullSprite   = 112
+	stickySprite = 198
 )
 
 var (
@@ -84,6 +85,12 @@ func (sheet Sheet) DrawBullet(dst *ebiten.Image, bullet sim.Bullet) {
 		drawBeam(dst, bullet)
 	case sim.Arc:
 		drawArc(dst, bullet)
+	case sim.StickyBomb:
+		sheet.Draw(dst, stickySprite+(bullet.Age+6)%7, bullet.Pos.Horizontal, bullet.Pos.Vertical, 1, 0, 1)
+	case sim.StickyBlast:
+		size := int(bullet.Radius)
+		ink := color.NRGBA{uint8(min(150+size, 255)), uint8(min(size*(bullet.Damage/2), 255)), uint8(min(size*bullet.Damage/3, 255)), 160}
+		vector.FillCircle(dst, posX, posY, radius, ink, true)
 	case sim.Spread:
 		drawSpread(dst, bullet)
 	case sim.Taurus:
