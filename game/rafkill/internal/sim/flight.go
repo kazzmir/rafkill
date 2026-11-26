@@ -71,6 +71,7 @@ type Bullet struct {
 	trackerTarget                    uint64
 	trackerHeading, trackerLife      int
 	trackerLifetime                  int
+	SwirlLifetime                    int
 	trackerContacts                  []uint64
 	stickyTarget                     uint64
 	stickyOffset                     Point
@@ -130,6 +131,7 @@ type Flight struct {
 	machineAngle, radixAngle                             int
 	beam                                                 beamState
 	saber                                                saberState
+	swirl                                                swirlState
 	nextEnemyID                                          uint64
 	findTargets                                          [5]uint64
 	tractorTarget                                        uint64
@@ -214,6 +216,7 @@ func (flight *Flight) Step(input Input) {
 		flight.cycleAccessory()
 		if previous != flight.Accessory() {
 			flight.saber = saberState{}
+			flight.swirl = swirlState{}
 		}
 	}
 	flight.movePlayer(input)
@@ -311,11 +314,11 @@ func (flight *Flight) cycleAccessory() {
 
 func (flight *Flight) playerFire(fire bool) {
 	flight.tickCooldowns()
-	if accessory := flight.Accessory(); accessory != 0 && Weapons[accessory-1].Pattern == Saber && !fire {
-		flight.stepSaber(false)
-	}
 	if !fire {
 		flight.beam.resetBurst()
+		if accessory := flight.Accessory(); accessory != 0 {
+			flight.releaseWeapon(Weapons[accessory-1].Pattern)
+		}
 		return
 	}
 	var loadout [6]int
@@ -347,6 +350,10 @@ func (flight *Flight) fireWeapon(index, power int) {
 	}
 	if weapon.Pattern == TractorBeam {
 		flight.fireTractorBeam(weapon.Damage, power)
+		return
+	}
+	if weapon.Pattern == SwirlWave {
+		flight.chargeSwirl()
 		return
 	}
 	if weapon.Pattern == Saber {
@@ -403,9 +410,6 @@ func (flight *Flight) fireWeapon(index, power int) {
 	offsets := []float64{0}
 	speed, radius := 9.0, 4.0
 	switch weapon.Pattern {
-	case Swirl:
-		offsets = []float64{-.17, 0, .17}
-		speed = 7
 	case Chain:
 		offsets = []float64{-.11, .11}
 		radius = 7
@@ -591,6 +595,11 @@ func (flight *Flight) updateBullets() {
 			continue
 		}
 		bullet.Age++
+		if bullet.Pattern == SwirlWave {
+			if !bullet.dissipateSwirl() {
+				continue
+			}
+		}
 		if bullet.Pattern == Tracker {
 			flight.steerTracker(&bullet)
 		} else if !bullet.Friendly && bullet.Pattern == Missile {

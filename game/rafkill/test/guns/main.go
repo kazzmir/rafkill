@@ -95,6 +95,7 @@ func (demo *rangeGame) Draw(screen *ebiten.Image) {
 	}
 	demo.sheet.DrawShip(screen, flight.Ship.Rank, flight.Bank, flight.Player, 1)
 	sprites.DrawSaberCharge(screen, flight.Player, flight.SaberCharge(), flight.Ticks)
+	sprites.DrawSwirlCharge(screen, flight)
 	weaponIndex := demo.rangeState.WeaponIndex
 	weapon := sim.Weapons[weaponIndex]
 	vector.FillRect(screen, 0, 0, sim.Width, 55, color.RGBA{6, 10, 20, 255}, false)
@@ -103,8 +104,11 @@ func (demo *rangeGame) Draw(screen *ebiten.Image) {
 	if limit := weapon.MaxPower(); limit >= 0 {
 		powerLabel += fmt.Sprintf(" / %d", limit+1)
 	}
-	if weapon.Pattern == sim.Saber {
+	switch weapon.Pattern {
+	case sim.Saber:
 		powerLabel = fmt.Sprintf("Charge %d%% (hold fire, then release)", flight.SaberCharge()/2)
+	case sim.SwirlWave:
+		powerLabel = fmt.Sprintf("Charge %d%% (hold fire, then release)", flight.SwirlCharge())
 	}
 	ebitenutil.DebugPrintAt(screen, fmt.Sprintf("%s    Target damage %d", powerLabel, demo.rangeState.Damage), 12, 24)
 	ebitenutil.DebugPrintAt(screen, "Arrows: steer   Space/Enter: fire   Q/E: gun   A/S: power   T: targets   Esc: quit", 12, 40)

@@ -16,6 +16,12 @@ func TestGunRangeFiresEveryWeapon(test *testing.T) {
 			rangeState.Step(Input{})
 			rangeState.Step(Input{})
 		}
+		if weapon.Pattern == SwirlWave {
+			for range 20 {
+				rangeState.Step(Input{Fire: true})
+			}
+			rangeState.Step(Input{})
+		}
 		if len(rangeState.Flight.Bullets) == 0 {
 			test.Fatalf("%s did not fire", weapon.Name)
 		}

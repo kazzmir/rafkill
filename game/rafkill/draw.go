@@ -238,6 +238,7 @@ func (session *game) drawFlight(dst, bg *ebiten.Image, flight *sim.Flight, pause
 		}
 	}
 	sprites.DrawSaberCharge(dst, flight.Player, flight.SaberCharge(), flight.Ticks)
+	sprites.DrawSwirlCharge(dst, flight)
 	for _, burst := range flight.Bursts {
 		if burst.Expired() {
 			continue
