@@ -89,6 +89,7 @@ const (
 	Shatter
 	Taurus
 	MiniMissile
+	ShatterFragment
 )
 
 type Weapon struct {
@@ -103,7 +104,7 @@ var Weapons = [WeaponCount]Weapon{
 	{"Machine Gun", 0, 23500, Machine, 10, 12}, {"Radix Gun", 0, 25000, Radix, 1, 2},
 	{"Spread Gun", 0, 31500, Spread, 7, 6}, {"Taurus Gun", 0, 145000, Taurus, 3, 14},
 	{"Beam", 1, 36300, Beam, 2, 31}, {"Mini Missile", 1, 31000, MiniMissile, 4, 8},
-	{"Shatter Gun", 1, 38000, Shatter, 13, 24}, {"Yehat Gun", 1, 180000, Pulse, 55, 22},
+	{"Shatter Gun", 1, 38000, Shatter, 6, 11}, {"Yehat Gun", 1, 180000, Pulse, 55, 22},
 	{"Arc", 2, 43000, Arc, 14, 18}, {"Laser", 2, 36000, Bolt, 30, 19}, {"Sticky Bomb", 2, 350000, Pulse, 105, 28},
 	{"Missile", 3, 45000, Missile, 55, 30}, {"Pulse", 3, 56000, Pulse, 45, 24},
 	{"Find Gun", 4, 38500, Seeker, 35, 19}, {"Tracker", 4, 40000, Missile, 65, 25}, {"Tractor Beam", 4, 405000, Bolt, 105, 15},

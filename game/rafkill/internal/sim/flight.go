@@ -63,6 +63,7 @@ type Bullet struct {
 	MachineStrength                  int // projectile hull strength, independent of the equipped gun's power
 	BeamLength, BeamAngle, BeamPower int
 	TaurusShade, TaurusPower         int
+	fragmentHits                     int
 	taurusPhase                      int
 	taurusCenter                     Point
 }
@@ -95,6 +96,7 @@ const (
 	HealSound
 	HitSound
 	BossSound
+	ShatterSound
 )
 
 type Flight struct {
@@ -319,7 +321,7 @@ func (flight *Flight) fireWeapon(index, power int) {
 		return
 	}
 	switch weapon.Pattern {
-	case Radix, Spread, Taurus, MiniMissile:
+	case Radix, Spread, Taurus, MiniMissile, Shatter:
 		flight.cooldown[index] = weapon.Delay
 		flight.event(ShotSound)
 		switch weapon.Pattern {
@@ -334,6 +336,8 @@ func (flight *Flight) fireWeapon(index, power int) {
 				flight.cooldown[index] -= 2
 			}
 			flight.fireMiniMissile(power, weapon.Damage)
+		case Shatter:
+			flight.fireShatter(weapon.Damage + power*2)
 		}
 		return
 	}
@@ -346,8 +350,6 @@ func (flight *Flight) fireWeapon(index, power int) {
 	offsets := []float64{0}
 	speed, radius := 9.0, 4.0
 	switch weapon.Pattern {
-	case Shatter:
-		offsets = []float64{-.24, 0, .24}
 	case Arc:
 		offsets = []float64{-.48, .48}
 		speed = 8
@@ -514,6 +516,8 @@ func (flight *Flight) damage(damage int) {
 func (flight *Flight) updateBullets() {
 	flight.Bullets = slices.DeleteFunc(flight.Bullets, func(bullet Bullet) bool { return bullet.Age >= 230 })
 	keep := flight.Bullets[:0]
+	// Add impact fragments after iterating so they cannot overwrite unread bullets.
+	var fragments []Bullet
 	for _, bullet := range flight.Bullets {
 		if bullet.Pattern == Beam {
 			if bullet.Age == 0 {
@@ -570,11 +574,20 @@ func (flight *Flight) updateBullets() {
 			flight.damage(bullet.Damage)
 			hit = true
 		}
+		if hit {
+			switch bullet.Pattern {
+			case Shatter:
+				fragments = flight.shatter(fragments, bullet)
+			case ShatterFragment:
+				bullet.fragmentHits--
+				hit = bullet.fragmentHits == 0
+			}
+		}
 		if !hit {
 			keep = append(keep, bullet)
 		}
 	}
-	flight.Bullets = keep
+	flight.Bullets = append(keep, fragments...)
 }
 
 func (flight *Flight) leaveGroup(enemy Enemy, killed bool) {

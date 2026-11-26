@@ -38,6 +38,7 @@ const (
 	healthSFX  = 7
 	hitSFX     = 8
 	powerSFX   = 10
+	shatterSFX = 11
 )
 
 type art struct {
