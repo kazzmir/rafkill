@@ -331,7 +331,7 @@ func (flight *Flight) fireWeapon(index, power int) {
 			flight.fireTaurus(power, weapon.Damage*(power+1))
 		case MiniMissile:
 			if power >= 3 {
-				flight.cooldown[index]--
+				flight.cooldown[index] -= 2
 			}
 			flight.fireMiniMissile(power, weapon.Damage)
 		}

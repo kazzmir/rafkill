@@ -39,7 +39,7 @@ func TestMiniMissileLaunchPattern(test *testing.T) {
 }
 
 func TestMiniMissileCadence(test *testing.T) {
-	for power, interval := range []int{4, 4, 4, 3, 3} {
+	for power, interval := range []int{8, 8, 8, 6, 6} {
 		rangeState := NewGunRange()
 		rangeState.Targets = false
 		for range Weapons {
