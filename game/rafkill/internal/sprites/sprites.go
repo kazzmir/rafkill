@@ -14,10 +14,12 @@ import (
 )
 
 const (
-	twirlSprite  = 1
-	chainSprite  = 2
-	hullSprite   = 112
-	stickySprite = 198
+	twirlSprite       = 1
+	chainCircleSprite = 2
+	chainLinkSprite   = 3
+	chainHeadSprite   = 139
+	hullSprite        = 112
+	stickySprite      = 198
 )
 
 var (
@@ -72,7 +74,7 @@ func (sheet Sheet) DrawBullet(dst *ebiten.Image, bullet sim.Bullet) {
 		return
 	}
 	if bullet.Pattern == sim.Chain {
-		sheet.Draw(dst, chainSprite, bullet.Pos.Horizontal, bullet.Pos.Vertical, 1, float64(bullet.Age)*.2, 1)
+		sheet.drawChain(dst, bullet)
 		return
 	}
 	if !bullet.Friendly {

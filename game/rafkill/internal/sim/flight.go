@@ -66,6 +66,8 @@ type Bullet struct {
 	MachineStrength                  int // projectile hull strength, independent of the equipped gun's power
 	BeamLength, BeamAngle, BeamPower int
 	TractorHue                       int
+	ChainFrame                       int // zero for invisible sweep samples, otherwise sprite index plus one
+	ChainAnchor                      Point
 	TaurusShade, TaurusPower         int
 	fragmentHits                     int
 	trackerTarget                    uint64
@@ -132,6 +134,7 @@ type Flight struct {
 	beam                                                 beamState
 	saber                                                saberState
 	swirl                                                swirlState
+	chain                                                chainState
 	nextEnemyID                                          uint64
 	findTargets                                          [5]uint64
 	tractorTarget                                        uint64
@@ -217,6 +220,7 @@ func (flight *Flight) Step(input Input) {
 		if previous != flight.Accessory() {
 			flight.saber = saberState{}
 			flight.swirl = swirlState{}
+			flight.chain = chainState{}
 		}
 	}
 	flight.movePlayer(input)
@@ -352,6 +356,10 @@ func (flight *Flight) fireWeapon(index, power int) {
 		flight.fireTractorBeam(weapon.Damage, power)
 		return
 	}
+	if weapon.Pattern == Chain {
+		flight.fireChain()
+		return
+	}
 	if weapon.Pattern == SwirlWave {
 		flight.chargeSwirl()
 		return
@@ -410,9 +418,6 @@ func (flight *Flight) fireWeapon(index, power int) {
 	offsets := []float64{0}
 	speed, radius := 9.0, 4.0
 	switch weapon.Pattern {
-	case Chain:
-		offsets = []float64{-.11, .11}
-		radius = 7
 	case Bolt:
 		speed = 15
 		radius = 6
@@ -583,7 +588,7 @@ func (flight *Flight) updateBullets() {
 			}
 			continue
 		}
-		if bullet.Pattern == TractorBeam && bullet.Age != 0 {
+		if (bullet.Pattern == TractorBeam || bullet.Pattern == Chain) && bullet.Age != 0 {
 			continue
 		}
 		if bullet.Pattern == Beam || bullet.Pattern == Saber {
@@ -655,7 +660,7 @@ func (flight *Flight) updateBullets() {
 				hit = bullet.fragmentHits == 0
 			}
 		}
-		if !hit || bullet.Pattern == TractorBeam {
+		if !hit || bullet.Pattern == TractorBeam || bullet.Pattern == Chain {
 			keep = append(keep, bullet)
 		}
 	}

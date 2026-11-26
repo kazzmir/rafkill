@@ -21,6 +21,8 @@ func (flight *Flight) releaseWeapon(pattern int) {
 		flight.stepSaber(false)
 	case SwirlWave:
 		flight.releaseSwirl()
+	case Chain:
+		flight.chain = chainState{}
 	}
 }
 
