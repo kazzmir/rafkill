@@ -129,6 +129,7 @@ type Flight struct {
 	cooldown                                             [WeaponCount]int
 	machineAngle, radixAngle                             int
 	beam                                                 beamState
+	saber                                                saberState
 	nextEnemyID                                          uint64
 	findTargets                                          [5]uint64
 	tractorTarget                                        uint64
@@ -209,7 +210,11 @@ func (flight *Flight) Step(input Input) {
 		flight.Hit--
 	}
 	if input.Switch {
+		previous := flight.Accessory()
 		flight.cycleAccessory()
+		if previous != flight.Accessory() {
+			flight.saber = saberState{}
+		}
 	}
 	flight.movePlayer(input)
 	flight.spawn()
@@ -306,6 +311,9 @@ func (flight *Flight) cycleAccessory() {
 
 func (flight *Flight) playerFire(fire bool) {
 	flight.tickCooldowns()
+	if accessory := flight.Accessory(); accessory != 0 && Weapons[accessory-1].Pattern == Saber && !fire {
+		flight.stepSaber(false)
+	}
 	if !fire {
 		flight.beam.resetBurst()
 		return
@@ -339,6 +347,10 @@ func (flight *Flight) fireWeapon(index, power int) {
 	}
 	if weapon.Pattern == TractorBeam {
 		flight.fireTractorBeam(weapon.Damage, power)
+		return
+	}
+	if weapon.Pattern == Saber {
+		flight.stepSaber(true)
 		return
 	}
 	if weapon.Pattern == Beam {
@@ -400,7 +412,7 @@ func (flight *Flight) fireWeapon(index, power int) {
 	case Bolt:
 		speed = 15
 		radius = 6
-	case Pulse, Saber:
+	case Pulse:
 		speed = 7
 		radius = 12
 	}
@@ -570,7 +582,7 @@ func (flight *Flight) updateBullets() {
 		if bullet.Pattern == TractorBeam && bullet.Age != 0 {
 			continue
 		}
-		if bullet.Pattern == Beam {
+		if bullet.Pattern == Beam || bullet.Pattern == Saber {
 			if bullet.Age == 0 {
 				flight.hitWithBeam(bullet)
 				bullet.Age++

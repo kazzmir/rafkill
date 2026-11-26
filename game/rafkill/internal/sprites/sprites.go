@@ -83,6 +83,8 @@ func (sheet Sheet) DrawBullet(dst *ebiten.Image, bullet sim.Bullet) {
 	switch bullet.Pattern {
 	case sim.Beam:
 		drawBeam(dst, bullet)
+	case sim.Saber:
+		drawSaber(dst, bullet)
 	case sim.TractorBeam:
 		vector.FillCircle(dst, posX, posY, radius, saturatedHue(bullet.TractorHue, 255), false)
 	case sim.Arc:
@@ -118,7 +120,7 @@ func (sheet Sheet) DrawBullet(dst *ebiten.Image, bullet sim.Bullet) {
 		vector.FillCircle(dst, posX, posY, radius, ink, true)
 	case sim.SmallPulse, sim.LargePulse, sim.NovaPulse:
 		drawPulse(dst, bullet)
-	case sim.Pulse, sim.Saber:
+	case sim.Pulse:
 		vector.StrokeCircle(dst, posX, posY, radius, 2, cyan, true)
 		vector.FillCircle(dst, posX, posY, radius*.37, paper, true)
 	case sim.Rocket, sim.HeavyRocket:

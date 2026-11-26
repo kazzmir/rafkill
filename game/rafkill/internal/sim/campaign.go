@@ -119,7 +119,7 @@ var Weapons = [WeaponCount]Weapon{
 	{"Arc", 2, 43000, Arc, 1, 14}, {"Laser", 2, 36000, Bolt, 30, 19}, {"Sticky Bomb", 2, 350000, StickyBomb, 2, 18},
 	{"Missile", 3, 45000, Rocket, 20, 18}, {"Pulse", 3, 56000, SmallPulse, 1, 11},
 	{"Find Gun", 4, 38500, FindGun, 1, 1}, {"Tracker", 4, 40000, Tracker, 2, 13}, {"Tractor Beam", 4, 405000, TractorBeam, 1, 1},
-	{"Saber Gun", 5, 285000, Saber, 130, 28}, {"Swirl Gun", 5, 92450, Swirl, 29, 21},
+	{"Saber Gun", 5, 285000, Saber, 0, 1}, {"Swirl Gun", 5, 92450, Swirl, 29, 21},
 	{"Iron Chain", 5, 65500, Chain, 34, 24}, {"Massive Gun", 5, 43000, Pulse, 44, 29},
 }
 
@@ -146,6 +146,8 @@ func (weapon Weapon) MaxPower() int {
 		return 6
 	case Yehat:
 		return 10
+	case Saber:
+		return 0
 	}
 	return 4
 }

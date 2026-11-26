@@ -9,6 +9,13 @@ func TestGunRangeFiresEveryWeapon(test *testing.T) {
 			test.Fatalf("selected %d, want %d", rangeState.WeaponIndex, index)
 		}
 		rangeState.Step(Input{Fire: true})
+		if weapon.Pattern == Saber {
+			for range 17 {
+				rangeState.Step(Input{Fire: true})
+			}
+			rangeState.Step(Input{})
+			rangeState.Step(Input{})
+		}
 		if len(rangeState.Flight.Bullets) == 0 {
 			test.Fatalf("%s did not fire", weapon.Name)
 		}

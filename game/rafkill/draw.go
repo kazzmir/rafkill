@@ -9,6 +9,7 @@ import (
 	"github.com/hajimehoshi/ebiten/v2/text/v2"
 	"github.com/hajimehoshi/ebiten/v2/vector"
 	"github.com/kazzmir/rafkill/game/rafkill/internal/sim"
+	"github.com/kazzmir/rafkill/game/rafkill/internal/sprites"
 	"github.com/kazzmir/rafkill/lib/coroutine"
 	"golang.org/x/image/font/gofont/gomono"
 )
@@ -236,6 +237,7 @@ func (session *game) drawFlight(dst, bg *ebiten.Image, flight *sim.Flight, pause
 			vector.StrokeCircle(dst, float32(flight.Player.Horizontal), float32(flight.Player.Vertical), 25, 2, cyan, true)
 		}
 	}
+	sprites.DrawSaberCharge(dst, flight.Player, flight.SaberCharge(), flight.Ticks)
 	for _, burst := range flight.Bursts {
 		if burst.Expired() {
 			continue

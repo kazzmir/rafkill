@@ -18,6 +18,7 @@ func (rangeState *GunRange) CycleWeapon(direction int) {
 	rangeState.WeaponIndex = (rangeState.WeaponIndex + direction + WeaponCount) % WeaponCount
 	rangeState.Power = Weapons[rangeState.WeaponIndex].ClampPower(rangeState.Power)
 	rangeState.Flight.beam.resetBurst()
+	rangeState.Flight.saber = saberState{}
 	rangeState.Flight.cooldown[rangeState.WeaponIndex] = 0
 	rangeState.Flight.Bullets = rangeState.Flight.Bullets[:0]
 	rangeState.Damage = 0
@@ -55,6 +56,9 @@ func (rangeState *GunRange) Step(input Input) {
 		flight.fireWeapon(rangeState.WeaponIndex, rangeState.Power)
 	} else {
 		flight.beam.resetBurst()
+		if Weapons[rangeState.WeaponIndex].Pattern == Saber {
+			flight.stepSaber(false)
+		}
 	}
 	flight.updateBullets()
 	for index := range flight.Enemies {
