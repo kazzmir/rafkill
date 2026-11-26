@@ -26,6 +26,32 @@ func TestFindGunLeadsButDoesNotHome(test *testing.T) {
 	}
 }
 
+func TestFindGunDistanceWeights(test *testing.T) {
+	flight := NewGunRange().Flight
+	flight.Player = Point{320, 400}
+	// Put the far enemy first to make sure slice order does not drive selection.
+	flight.Enemies = []Enemy{{Pos: Point{320, 200}, HP: 100}, {Pos: Point{320, 350}, HP: 100}}
+	nearLocks := 0
+	const trials = 5000
+	for range trials {
+		clear(flight.findTargets[:])
+		flight.Bullets = flight.Bullets[:0]
+		flight.fireFindGun(0, 0)
+		if flight.findTargets[0] == flight.Enemies[1].id {
+			nearLocks++
+		}
+	}
+	if fraction := float64(nearLocks) / trials; fraction < .77 || fraction > .83 {
+		test.Fatalf("near enemy was chosen %.1f%% of the time, want about 80%%", fraction*100)
+	}
+
+	clear(flight.findTargets[:])
+	flight.fireFindGun(0, 2)
+	if flight.findTargets[0] == flight.findTargets[1] || flight.findTargets[2] == 0 {
+		test.Fatal("locks should spread across available enemies before reusing one")
+	}
+}
+
 func TestFindGunKeepsLocksThroughCompaction(test *testing.T) {
 	flight := NewGunRange().Flight
 	flight.Enemies = []Enemy{{Pos: Point{150, 100}, HP: 100}, {Pos: Point{300, 100}, HP: 100}, {Pos: Point{420, 100}, HP: 100}}
@@ -34,10 +60,13 @@ func TestFindGunKeepsLocksThroughCompaction(test *testing.T) {
 		test.Fatal("expected five pellets with separately scaled strength")
 	}
 	locks := flight.findTargets
+	removed := flight.Enemies[0].id
 	flight.Enemies = slices.Delete(flight.Enemies, 0, 1)
 	flight.fireFindGun(0, 8)
-	if flight.findTargets[0] == locks[0] || flight.findTargets[1] != locks[1] || flight.findTargets[2] != locks[2] {
-		test.Fatal("valid locks must persist when an earlier enemy is removed")
+	for slot, previous := range locks {
+		if flight.findTargets[slot] == removed || (previous != removed && flight.findTargets[slot] != previous) {
+			test.Fatalf("slot %d did not retain or replace its lock correctly", slot)
+		}
 	}
 	flight.Enemies = nil
 	flight.Bullets = nil

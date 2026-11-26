@@ -2,6 +2,34 @@ package sim
 
 import "math"
 
+// A target twice as far away has about half the weight. The one-pixel
+// floor keeps targets overlapping the player eligible without division by zero.
+func (flight *Flight) pickFindTarget(candidates []*Enemy, used map[*Enemy]bool) *Enemy {
+	weight := func(enemy *Enemy) float64 {
+		delta := enemy.Pos.sub(flight.Player)
+		return 1 / max(1, math.Hypot(delta.Horizontal, delta.Vertical))
+	}
+	total := 0.0
+	for _, enemy := range candidates {
+		if !used[enemy] {
+			total += weight(enemy)
+		}
+	}
+	roll := flight.rng.Float64() * total
+	var chosen *Enemy
+	for _, enemy := range candidates {
+		if used[enemy] {
+			continue
+		}
+		chosen = enemy
+		roll -= weight(enemy)
+		if roll < 0 {
+			break
+		}
+	}
+	return chosen
+}
+
 func (flight *Flight) enemyID(enemy *Enemy) uint64 {
 	if enemy.id == 0 {
 		flight.nextEnemyID++
@@ -27,18 +55,25 @@ func (flight *Flight) fireFindGun(index, power int) {
 	flight.cooldown[index] = 1 + flight.rng.IntN(2)
 	flight.event(ShotSound)
 	origin := Point{math.Trunc(flight.Player.Horizontal), math.Trunc(flight.Player.Vertical)}
-	next := 0
-	for slot := 0; slot <= min(power, 4); slot++ {
-		var target *Enemy
+	var locks [5]*Enemy
+	used := make(map[*Enemy]bool, len(locks))
+	active := locks[:min(power+1, len(locks))]
+	for slot := range active {
 		for _, candidate := range candidates {
 			if flight.findTargets[slot] != 0 && candidate.id == flight.findTargets[slot] && candidate.Pos.Horizontal >= 0 && candidate.Pos.Horizontal <= Width && candidate.Pos.Vertical >= 0 && candidate.Pos.Vertical <= Height {
-				target = candidate
+				active[slot] = candidate
+				used[candidate] = true
 				break
 			}
 		}
+	}
+	for slot, target := range active {
 		if target == nil {
-			target = candidates[next]
-			next = (next + 1) % len(candidates)
+			if len(used) == len(candidates) {
+				clear(used)
+			}
+			target = flight.pickFindTarget(candidates, used)
+			used[target] = true
 			flight.findTargets[slot] = flight.enemyID(target)
 		}
 		center := Point{math.Trunc(target.Pos.Horizontal), math.Trunc(target.Pos.Vertical)}
