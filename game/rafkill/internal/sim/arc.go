@@ -26,6 +26,12 @@ func projectileHits(enemy *Enemy, bullet Bullet) bool {
 		return rocketHits(enemy, bullet.Pos, 2, 13)
 	case HeavyRocket:
 		return rocketHits(enemy, bullet.Pos, 3, 20)
+	case SmallPulse:
+		return enemyHit(enemy, bullet.Pos, 0)
+	case LargePulse:
+		return pulseHits(enemy, bullet, 65)
+	case NovaPulse:
+		return pulseHits(enemy, bullet, 45)
 	case Arc:
 		// Check the strip's rectangular hitbox below.
 	default:

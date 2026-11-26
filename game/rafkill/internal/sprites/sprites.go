@@ -109,6 +109,8 @@ func (sheet Sheet) DrawBullet(dst *ebiten.Image, bullet sim.Bullet) {
 			ink = color.RGBA{216, 133, 242, 255}
 		}
 		vector.FillCircle(dst, posX, posY, radius, ink, true)
+	case sim.SmallPulse, sim.LargePulse, sim.NovaPulse:
+		drawPulse(dst, bullet)
 	case sim.Pulse, sim.Saber:
 		vector.StrokeCircle(dst, posX, posY, radius, 2, cyan, true)
 		vector.FillCircle(dst, posX, posY, radius*.37, paper, true)

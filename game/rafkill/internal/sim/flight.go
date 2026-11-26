@@ -87,9 +87,10 @@ type Drop struct {
 	Age  int
 }
 type Burst struct {
-	Pos   Point
-	Age   int
-	Large bool
+	Pos    Point
+	Age    int
+	Large  bool
+	Impact bool
 }
 type Event int
 
@@ -229,7 +230,7 @@ func (flight *Flight) Step(input Input) {
 	for index := range flight.Bursts {
 		flight.Bursts[index].Age++
 	}
-	flight.Bursts = slices.DeleteFunc(flight.Bursts, func(burst Burst) bool { return burst.Age >= 60 })
+	flight.Bursts = slices.DeleteFunc(flight.Bursts, func(burst Burst) bool { return burst.Expired() })
 	flight.updateDrops()
 	if flight.Ship.Life <= 0 {
 		flight.Status = Destroyed
@@ -327,7 +328,7 @@ func (flight *Flight) fireWeapon(index, power int) {
 		return
 	}
 	switch weapon.Pattern {
-	case Radix, Spread, Taurus, MiniMissile, Shatter, Yehat, Arc, StickyBomb, Rocket:
+	case Radix, Spread, Taurus, MiniMissile, Shatter, Yehat, Arc, StickyBomb, Rocket, SmallPulse:
 		flight.cooldown[index] = weapon.Delay
 		flight.event(ShotSound)
 		switch weapon.Pattern {
@@ -355,6 +356,9 @@ func (flight *Flight) fireWeapon(index, power int) {
 				flight.cooldown[index] -= 2
 			}
 			flight.fireRockets(power, weapon.Damage)
+		case SmallPulse:
+			flight.cooldown[index] = pulseIntervals[power]
+			flight.firePulse(power)
 		}
 		return
 	}
@@ -568,6 +572,9 @@ func (flight *Flight) updateBullets() {
 		} else if !bullet.Friendly && bullet.Pattern == Missile {
 			bullet.Velocity = bullet.Velocity.scale(.992).add(flight.Player.sub(bullet.Pos).unit().scale(.026))
 		}
+		if bullet.Pattern == NovaPulse {
+			bullet.Velocity.Vertical -= .20
+		}
 		if bullet.Pattern == Taurus {
 			bullet.moveTaurus()
 		} else {
@@ -588,6 +595,10 @@ func (flight *Flight) updateBullets() {
 					enemy.Flash = 4
 					if bullet.Pattern == Yehat {
 						pushYehatTarget(enemy, bullet.Pos)
+					}
+					if bullet.isPlayerPulse() {
+						flight.Bursts = append(flight.Bursts, Burst{Pos: bullet.Pos, Impact: true})
+						continue
 					}
 					hit = true
 					break

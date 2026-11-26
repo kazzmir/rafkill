@@ -237,11 +237,14 @@ func (session *game) drawFlight(dst, bg *ebiten.Image, flight *sim.Flight, pause
 		}
 	}
 	for _, burst := range flight.Bursts {
-		if burst.Age >= 60 {
+		if burst.Expired() {
 			continue
 		}
 		id := explosionSprite + burst.Age/2
 		scale := 1.0
+		if burst.Impact {
+			scale = .35
+		}
 		if burst.Large {
 			id = largeBurstSprite + min(28, burst.Age/2)
 			scale = 1.7
