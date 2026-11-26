@@ -319,7 +319,7 @@ func (flight *Flight) fireWeapon(index, power int) {
 		return
 	}
 	switch weapon.Pattern {
-	case Radix, Spread, Taurus:
+	case Radix, Spread, Taurus, MiniMissile:
 		flight.cooldown[index] = weapon.Delay
 		flight.event(ShotSound)
 		switch weapon.Pattern {
@@ -329,6 +329,11 @@ func (flight *Flight) fireWeapon(index, power int) {
 			flight.fireSpread(power, weapon.Damage)
 		case Taurus:
 			flight.fireTaurus(power, weapon.Damage*(power+1))
+		case MiniMissile:
+			if power >= 3 {
+				flight.cooldown[index]--
+			}
+			flight.fireMiniMissile(power, weapon.Damage)
 		}
 		return
 	}

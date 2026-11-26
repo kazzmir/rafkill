@@ -98,6 +98,15 @@ func (sheet Sheet) DrawBullet(dst *ebiten.Image, bullet sim.Bullet) {
 	case sim.Pulse, sim.Saber:
 		vector.StrokeCircle(dst, posX, posY, radius, 2, cyan, true)
 		vector.FillCircle(dst, posX, posY, radius*.37, paper, true)
+	case sim.MiniMissile:
+		posX, posY = float32(math.Trunc(bullet.Pos.Horizontal)), float32(math.Trunc(bullet.Pos.Vertical))
+		if bullet.Age > 1 {
+			previousX := float32(math.Trunc(bullet.Pos.Horizontal - bullet.Velocity.Horizontal))
+			previousY := float32(math.Trunc(bullet.Pos.Vertical - bullet.Velocity.Vertical))
+			tailX, tailY := (posX+previousX)/2, (posY+previousY)/2
+			vector.StrokeLine(dst, posX, posY, tailX, tailY, 1, color.RGBA{255, 243, 48, 255}, false)
+		}
+		vector.FillRect(dst, posX, posY, 1, 1, color.RGBA{255, 20, 20, 255}, false)
 	case sim.Seeker, sim.Missile:
 		vector.StrokeLine(dst, posX, posY, posX-float32(bullet.Velocity.Horizontal), posY-float32(bullet.Velocity.Vertical), 6, amber, true)
 		vector.FillCircle(dst, posX, posY, 3, paper, true)
