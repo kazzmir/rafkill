@@ -85,6 +85,7 @@ const (
 	Chain
 	Saber
 	Bolt
+	Radix
 )
 
 type Weapon struct {
@@ -96,7 +97,7 @@ const WeaponCount = 20
 
 // Slot 5 is the independent accessory bank, selected with Alt.
 var Weapons = [WeaponCount]Weapon{
-	{"Machine Gun", 0, 23500, Machine, 10, 12}, {"Radix Gun", 0, 25000, Swirl, 8, 14},
+	{"Machine Gun", 0, 23500, Machine, 10, 12}, {"Radix Gun", 0, 25000, Radix, 1, 2},
 	{"Spread Gun", 0, 31500, Spread, 9, 19}, {"Taurus Gun", 0, 145000, Arc, 25, 20},
 	{"Beam", 1, 36300, Beam, 2, 31}, {"Mini Missile", 1, 31000, Seeker, 17, 25},
 	{"Shatter Gun", 1, 38000, Spread, 13, 24}, {"Yehat Gun", 1, 180000, Pulse, 55, 22},

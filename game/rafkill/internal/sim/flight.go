@@ -109,7 +109,7 @@ type Flight struct {
 	rng                                                  *rand.Rand
 	rules                                                Rules
 	cooldown                                             [WeaponCount]int
-	machineAngle                                         int
+	machineAngle, radixAngle                             int
 	beam                                                 beamState
 	groups                                               map[int]int // count of live members, including those still entering the screen
 	nextGroup, bossAt, meteorFrom, meteorUntil, supplyAt int
@@ -313,6 +313,12 @@ func (flight *Flight) fireWeapon(index, power int) {
 	weapon := Weapons[index]
 	if weapon.Pattern == Beam {
 		flight.fireBeam(index, power, weapon)
+		return
+	}
+	if weapon.Pattern == Radix {
+		flight.cooldown[index] = weapon.Delay
+		flight.event(ShotSound)
+		flight.fireRadix(power)
 		return
 	}
 	flight.cooldown[index] = max(5, weapon.Delay-power)

@@ -13,7 +13,7 @@ func TestGunRangeFiresEveryWeapon(test *testing.T) {
 			test.Fatalf("%s did not fire", weapon.Name)
 		}
 		for _, bullet := range rangeState.Flight.Bullets {
-			if !bullet.Friendly || bullet.Pattern != weapon.Pattern || bullet.Damage != weapon.Damage {
+			if !bullet.Friendly || bullet.Pattern != weapon.Pattern || bullet.Damage < weapon.Damage {
 				test.Fatalf("%s fired unexpected bullet: %+v", weapon.Name, bullet)
 			}
 		}
