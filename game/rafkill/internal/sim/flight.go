@@ -62,6 +62,9 @@ type Bullet struct {
 	Radius                           float64
 	MachineStrength                  int // projectile hull strength, independent of the equipped gun's power
 	BeamLength, BeamAngle, BeamPower int
+	TaurusShade, TaurusPower         int
+	taurusPhase                      int
+	taurusCenter                     Point
 }
 
 type DropKind int
@@ -316,13 +319,16 @@ func (flight *Flight) fireWeapon(index, power int) {
 		return
 	}
 	switch weapon.Pattern {
-	case Radix, Spread:
+	case Radix, Spread, Taurus:
 		flight.cooldown[index] = weapon.Delay
 		flight.event(ShotSound)
-		if weapon.Pattern == Radix {
+		switch weapon.Pattern {
+		case Radix:
 			flight.fireRadix(power)
-		} else {
+		case Spread:
 			flight.fireSpread(power, weapon.Damage)
+		case Taurus:
+			flight.fireTaurus(power, weapon.Damage*(power+1))
 		}
 		return
 	}
@@ -533,7 +539,11 @@ func (flight *Flight) updateBullets() {
 		} else if !bullet.Friendly && bullet.Pattern == Missile {
 			bullet.Velocity = bullet.Velocity.scale(.992).add(flight.Player.sub(bullet.Pos).unit().scale(.026))
 		}
-		bullet.Pos = bullet.Pos.add(bullet.Velocity)
+		if bullet.Pattern == Taurus {
+			bullet.moveTaurus()
+		} else {
+			bullet.Pos = bullet.Pos.add(bullet.Velocity)
+		}
 		if bullet.Pattern == Swirl {
 			bullet.Pos.Horizontal += math.Cos(float64(bullet.Age)*.24) * 2
 		}

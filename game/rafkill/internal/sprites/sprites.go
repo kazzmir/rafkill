@@ -84,6 +84,8 @@ func (sheet Sheet) DrawBullet(dst *ebiten.Image, bullet sim.Bullet) {
 		drawBeam(dst, bullet)
 	case sim.Spread:
 		drawSpread(dst, bullet)
+	case sim.Taurus:
+		vector.FillCircle(dst, posX, posY, radius, taurusTint(bullet.TaurusPower, bullet.TaurusShade), false)
 	case sim.Machine, sim.Radix:
 		ink := color.RGBA{255, 255, 255, 255}
 		switch bullet.MachineStrength {
