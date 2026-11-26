@@ -130,6 +130,8 @@ func (sheet Sheet) DrawBullet(dst *ebiten.Image, bullet sim.Bullet) {
 			vector.StrokeLine(dst, posX, posY, tailX, tailY, 1, color.RGBA{255, 243, 48, 255}, false)
 		}
 		vector.FillRect(dst, posX, posY, 1, 1, color.RGBA{255, 20, 20, 255}, false)
+	case sim.Tracker:
+		drawTracker(dst, bullet)
 	case sim.Missile:
 		vector.StrokeLine(dst, posX, posY, posX-float32(bullet.Velocity.Horizontal), posY-float32(bullet.Velocity.Vertical), 6, amber, true)
 		vector.FillCircle(dst, posX, posY, 3, paper, true)

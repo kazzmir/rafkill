@@ -67,6 +67,9 @@ type Bullet struct {
 	BeamLength, BeamAngle, BeamPower int
 	TaurusShade, TaurusPower         int
 	fragmentHits                     int
+	trackerTarget                    uint64
+	trackerHeading, trackerLife      int
+	trackerContacts                  []uint64
 	stickyTarget                     uint64
 	stickyOffset                     Point
 	stickyFuse, blastFrame           int
@@ -336,7 +339,7 @@ func (flight *Flight) fireWeapon(index, power int) {
 		return
 	}
 	switch weapon.Pattern {
-	case Radix, Spread, Taurus, MiniMissile, Shatter, Yehat, Arc, StickyBomb, Rocket, SmallPulse:
+	case Radix, Spread, Taurus, MiniMissile, Shatter, Yehat, Arc, StickyBomb, Rocket, SmallPulse, Tracker:
 		flight.cooldown[index] = weapon.Delay
 		flight.event(ShotSound)
 		switch weapon.Pattern {
@@ -367,6 +370,8 @@ func (flight *Flight) fireWeapon(index, power int) {
 		case SmallPulse:
 			flight.cooldown[index] = pulseIntervals[power]
 			flight.firePulse(power)
+		case Tracker:
+			flight.fireTracker(power, weapon.Damage)
 		}
 		return
 	}
@@ -387,9 +392,6 @@ func (flight *Flight) fireWeapon(index, power int) {
 		radius = 7
 	case Bolt:
 		speed = 15
-		radius = 6
-	case Missile:
-		speed = 6
 		radius = 6
 	case Pulse, Saber:
 		speed = 7
@@ -542,7 +544,7 @@ func (flight *Flight) damage(damage int) {
 }
 
 func (flight *Flight) updateBullets() {
-	flight.Bullets = slices.DeleteFunc(flight.Bullets, func(bullet Bullet) bool { return bullet.Age >= 230 })
+	flight.Bullets = slices.DeleteFunc(flight.Bullets, func(bullet Bullet) bool { return bullet.Pattern != Tracker && bullet.Age >= 230 })
 	keep := flight.Bullets[:0]
 	// Add impact fragments after iterating so they cannot overwrite unread bullets.
 	var fragments []Bullet
@@ -562,23 +564,8 @@ func (flight *Flight) updateBullets() {
 			continue
 		}
 		bullet.Age++
-		if bullet.Friendly && bullet.Pattern == Missile {
-			best := 230.0
-			var target *Enemy
-			for index := range flight.Enemies {
-				enemy := &flight.Enemies[index]
-				if enemy.HP <= 0 || enemy.Pos.Vertical > bullet.Pos.Vertical+8 {
-					continue
-				}
-				delta := enemy.Pos.sub(bullet.Pos)
-				if distance := math.Hypot(delta.Horizontal, delta.Vertical); distance < best {
-					best = distance
-					target = enemy
-				}
-			}
-			if target != nil {
-				bullet.Velocity = bullet.Velocity.scale(.89).add(target.Pos.sub(bullet.Pos).unit().scale(.72))
-			}
+		if bullet.Pattern == Tracker {
+			flight.steerTracker(&bullet)
 		} else if !bullet.Friendly && bullet.Pattern == Missile {
 			bullet.Velocity = bullet.Velocity.scale(.992).add(flight.Player.sub(bullet.Pos).unit().scale(.026))
 		}
@@ -601,14 +588,19 @@ func (flight *Flight) updateBullets() {
 			for index := range flight.Enemies {
 				enemy := &flight.Enemies[index]
 				if enemy.HP > 0 && projectileHits(enemy, bullet) {
+					if bullet.Pattern == Tracker && !flight.trackerContact(&bullet, enemy) {
+						continue
+					}
 					enemy.HP -= bullet.Damage
 					enemy.Flash = 4
 					if bullet.Pattern == Yehat {
 						pushYehatTarget(enemy, bullet.Pos)
 					}
-					if bullet.isPlayerPulse() {
+					if bullet.isPlayerPulse() || bullet.Pattern == Tracker {
 						flight.Bursts = append(flight.Bursts, Burst{Pos: bullet.Pos, Impact: true})
-						continue
+						if bullet.Pattern != Tracker || bullet.trackerLife > 0 {
+							continue
+						}
 					}
 					hit = true
 					break
