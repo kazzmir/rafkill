@@ -65,6 +65,7 @@ type Bullet struct {
 	Radius                           float64
 	MachineStrength                  int // projectile hull strength, independent of the equipped gun's power
 	BeamLength, BeamAngle, BeamPower int
+	TractorHue                       int
 	TaurusShade, TaurusPower         int
 	fragmentHits                     int
 	trackerTarget                    uint64
@@ -130,6 +131,7 @@ type Flight struct {
 	beam                                                 beamState
 	nextEnemyID                                          uint64
 	findTargets                                          [5]uint64
+	tractorTarget                                        uint64
 	nextFindRefresh                                      int
 	groups                                               map[int]int // count of live members, including those still entering the screen
 	nextGroup, bossAt, meteorFrom, meteorUntil, supplyAt int
@@ -333,6 +335,10 @@ func (flight *Flight) fireWeapon(index, power int) {
 	weapon := Weapons[index]
 	if weapon.Pattern == FindGun {
 		flight.fireFindGun(index, power)
+		return
+	}
+	if weapon.Pattern == TractorBeam {
+		flight.fireTractorBeam(weapon.Damage, power)
 		return
 	}
 	if weapon.Pattern == Beam {
@@ -561,6 +567,9 @@ func (flight *Flight) updateBullets() {
 			}
 			continue
 		}
+		if bullet.Pattern == TractorBeam && bullet.Age != 0 {
+			continue
+		}
 		if bullet.Pattern == Beam {
 			if bullet.Age == 0 {
 				flight.hitWithBeam(bullet)
@@ -625,7 +634,7 @@ func (flight *Flight) updateBullets() {
 				hit = bullet.fragmentHits == 0
 			}
 		}
-		if !hit {
+		if !hit || bullet.Pattern == TractorBeam {
 			keep = append(keep, bullet)
 		}
 	}
