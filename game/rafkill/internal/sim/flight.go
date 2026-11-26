@@ -321,7 +321,7 @@ func (flight *Flight) fireWeapon(index, power int) {
 		return
 	}
 	switch weapon.Pattern {
-	case Radix, Spread, Taurus, MiniMissile, Shatter, Yehat:
+	case Radix, Spread, Taurus, MiniMissile, Shatter, Yehat, Arc:
 		flight.cooldown[index] = weapon.Delay
 		flight.event(ShotSound)
 		switch weapon.Pattern {
@@ -340,6 +340,8 @@ func (flight *Flight) fireWeapon(index, power int) {
 			flight.fireShatter(weapon.Damage + power*2)
 		case Yehat:
 			flight.fireYehat(weapon.Damage + power*6)
+		case Arc:
+			flight.fireArc(weapon.Damage + power*2)
 		}
 		return
 	}
@@ -352,9 +354,6 @@ func (flight *Flight) fireWeapon(index, power int) {
 	offsets := []float64{0}
 	speed, radius := 9.0, 4.0
 	switch weapon.Pattern {
-	case Arc:
-		offsets = []float64{-.48, .48}
-		speed = 8
 	case Swirl:
 		offsets = []float64{-.17, 0, .17}
 		speed = 7
@@ -565,7 +564,7 @@ func (flight *Flight) updateBullets() {
 		if bullet.Friendly {
 			for index := range flight.Enemies {
 				enemy := &flight.Enemies[index]
-				if enemy.HP > 0 && enemyHit(enemy, bullet.Pos, bullet.Radius) {
+				if enemy.HP > 0 && projectileHits(enemy, bullet) {
 					enemy.HP -= bullet.Damage
 					enemy.Flash = 4
 					if bullet.Pattern == Yehat {
@@ -636,7 +635,7 @@ func (flight *Flight) updateDrops() {
 			case WeaponUp:
 				for _, id := range flight.Ship.Guns {
 					if id != 0 {
-						flight.Ship.Power[id-1] = min(Weapons[id-1].MaxPower(), flight.Ship.Power[id-1]+1)
+						flight.Ship.Power[id-1] = Weapons[id-1].ClampPower(flight.Ship.Power[id-1] + 1)
 					}
 				}
 			}

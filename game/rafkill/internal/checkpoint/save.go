@@ -41,7 +41,7 @@ func Read(path string) (*sim.Ship, error) {
 		seen[id] = true
 	}
 	for index, power := range ship.Power {
-		if power < 0 || power > sim.Weapons[index].MaxPower() || power != 0 && !ship.Equipped(index) {
+		if power != sim.Weapons[index].ClampPower(power) || power != 0 && !ship.Equipped(index) {
 			return nil, fmt.Errorf("invalid weapon strength in checkpoint")
 		}
 	}

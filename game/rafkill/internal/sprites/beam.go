@@ -38,21 +38,24 @@ func drawBeam(dst *ebiten.Image, beam sim.Bullet) {
 
 // Beam_WHull uses a hue of 70 degrees per point of projectile strength.
 func beamTint(power int) color.RGBA {
-	hue := (power + 1) * 140 % 360
-	rising := uint8((hue % 60) * 255 / 60)
-	falling := 255 - rising
+	return saturatedHue((power+1)*140%360, 255)
+}
+
+func saturatedHue(hue int, brightness uint8) color.RGBA {
+	rising := uint8((hue % 60) * int(brightness) / 60)
+	falling := brightness - rising
 	switch hue / 60 {
 	case 0:
-		return color.RGBA{255, rising, 0, 255}
+		return color.RGBA{brightness, rising, 0, 255}
 	case 1:
-		return color.RGBA{falling, 255, 0, 255}
+		return color.RGBA{falling, brightness, 0, 255}
 	case 2:
-		return color.RGBA{0, 255, rising, 255}
+		return color.RGBA{0, brightness, rising, 255}
 	case 3:
-		return color.RGBA{0, falling, 255, 255}
+		return color.RGBA{0, falling, brightness, 255}
 	case 4:
-		return color.RGBA{rising, 0, 255, 255}
+		return color.RGBA{rising, 0, brightness, 255}
 	default:
-		return color.RGBA{255, 0, falling, 255}
+		return color.RGBA{brightness, 0, falling, 255}
 	}
 }

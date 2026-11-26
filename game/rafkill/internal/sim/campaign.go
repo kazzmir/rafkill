@@ -3,6 +3,7 @@ package sim
 import (
 	"fmt"
 	"io/fs"
+	"math"
 	"strconv"
 	"strings"
 )
@@ -106,7 +107,7 @@ var Weapons = [WeaponCount]Weapon{
 	{"Spread Gun", 0, 31500, Spread, 7, 6}, {"Taurus Gun", 0, 145000, Taurus, 3, 14},
 	{"Beam", 1, 36300, Beam, 2, 31}, {"Mini Missile", 1, 31000, MiniMissile, 4, 8},
 	{"Shatter Gun", 1, 38000, Shatter, 6, 11}, {"Yehat Gun", 1, 180000, Yehat, 10, 3},
-	{"Arc", 2, 43000, Arc, 14, 18}, {"Laser", 2, 36000, Bolt, 30, 19}, {"Sticky Bomb", 2, 350000, Pulse, 105, 28},
+	{"Arc", 2, 43000, Arc, 1, 14}, {"Laser", 2, 36000, Bolt, 30, 19}, {"Sticky Bomb", 2, 350000, Pulse, 105, 28},
 	{"Missile", 3, 45000, Missile, 55, 30}, {"Pulse", 3, 56000, Pulse, 45, 24},
 	{"Find Gun", 4, 38500, Seeker, 35, 19}, {"Tracker", 4, 40000, Missile, 65, 25}, {"Tractor Beam", 4, 405000, Bolt, 105, 15},
 	{"Saber Gun", 5, 285000, Saber, 130, 28}, {"Swirl Gun", 5, 92450, Swirl, 29, 21},
@@ -127,8 +128,11 @@ func (ship Ship) Equipped(index int) bool {
 	return false
 }
 
+// MaxPower returns -1 for weapons with no in-game upgrade cap.
 func (weapon Weapon) MaxPower() int {
 	switch weapon.Pattern {
+	case Arc:
+		return -1
 	case Beam:
 		return 6
 	case Yehat:
@@ -137,10 +141,19 @@ func (weapon Weapon) MaxPower() int {
 	return 4
 }
 
+func (weapon Weapon) ClampPower(power int) int {
+	limit := weapon.MaxPower()
+	if limit < 0 {
+		// Keep upgrade prices representable even for uncapped weapons.
+		limit = math.MaxInt/weapon.Price - 1
+	}
+	return max(0, min(power, limit))
+}
+
 func (ship Ship) WeaponCost(index int) (int, bool) {
 	weapon := Weapons[index]
 	if ship.Equipped(index) {
-		return weapon.Price * (ship.Power[index] + 1), ship.Power[index] < weapon.MaxPower()
+		return weapon.Price * (ship.Power[index] + 1), ship.Power[index] < weapon.ClampPower(ship.Power[index]+1)
 	}
 	if weapon.Slot == 5 {
 		for _, accessory := range ship.Accessories {
