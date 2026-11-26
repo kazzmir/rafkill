@@ -60,6 +60,7 @@ type Bullet struct {
 	Friendly             bool
 	Pattern, Damage, Age int
 	Radius               float64
+	MachineStrength      int // projectile hull strength, independent of the equipped gun's power
 }
 
 type DropKind int
@@ -107,6 +108,7 @@ type Flight struct {
 	rng                                                  *rand.Rand
 	rules                                                Rules
 	cooldown                                             [WeaponCount]int
+	machineAngle                                         int
 	groups                                               map[int]int // count of live members, including those still entering the screen
 	nextGroup, bossAt, meteorFrom, meteorUntil, supplyAt int
 	spawnedBoss                                          bool
@@ -308,12 +310,13 @@ func (flight *Flight) fireWeapon(index, power int) {
 	weapon := Weapons[index]
 	flight.cooldown[index] = max(5, weapon.Delay-power)
 	flight.event(ShotSound)
+	if weapon.Pattern == Machine {
+		flight.fireMachineGun(power, weapon.Damage*(4+power)/4)
+		return
+	}
 	offsets := []float64{0}
 	speed, radius := 9.0, 4.0
 	switch weapon.Pattern {
-	case Machine:
-		offsets = []float64{-.035, .035}
-		speed = 10
 	case Spread:
 		offsets = []float64{-.24, 0, .24}
 	case Arc:

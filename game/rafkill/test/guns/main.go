@@ -97,7 +97,7 @@ func (demo *rangeGame) Draw(screen *ebiten.Image) {
 	weapon := sim.Weapons[weaponIndex]
 	vector.FillRect(screen, 0, 0, sim.Width, 55, color.RGBA{6, 10, 20, 255}, false)
 	ebitenutil.DebugPrintAt(screen, fmt.Sprintf("GUN RANGE    %02d / %02d    %s", weaponIndex+1, sim.WeaponCount, weapon.Name), 12, 7)
-	ebitenutil.DebugPrintAt(screen, fmt.Sprintf("Power %d / 4    Target damage %d", demo.rangeState.Power, demo.rangeState.Damage), 12, 24)
+	ebitenutil.DebugPrintAt(screen, fmt.Sprintf("Power %d / 5    Target damage %d", demo.rangeState.Power+1, demo.rangeState.Damage), 12, 24)
 	ebitenutil.DebugPrintAt(screen, "Arrows: steer   Space/Enter: fire   Q/E: gun   A/S: power   T: targets   Esc: quit", 12, 40)
 }
 
