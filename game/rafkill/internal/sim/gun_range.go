@@ -33,6 +33,8 @@ func (rangeState *GunRange) AdjustPower(amount int) {
 	rangeState.Power = power
 }
 
+var gunRangeTargets = [...]Point{{160, 160}, {320, 125}, {480, 160}}
+
 func (rangeState *GunRange) Step(input Input) {
 	flight := rangeState.Flight
 	flight.Ticks++
@@ -47,7 +49,7 @@ func (rangeState *GunRange) Step(input Input) {
 	if !rangeState.Targets {
 		flight.Enemies = flight.Enemies[:0]
 	} else if len(flight.Enemies) == 0 {
-		for _, position := range []Point{{160, 160}, {320, 125}, {480, 160}} {
+		for _, position := range gunRangeTargets {
 			flight.Enemies = append(flight.Enemies, Enemy{Pos: position, Hull: 4, HP: 10000, MaxHP: 10000})
 		}
 	}
@@ -59,5 +61,8 @@ func (rangeState *GunRange) Step(input Input) {
 		target := &flight.Enemies[index]
 		rangeState.Damage += target.MaxHP - target.HP
 		target.HP = target.MaxHP
+		if target.Pos.Horizontal < 0 || target.Pos.Horizontal > Width || target.Pos.Vertical < 55 || target.Pos.Vertical > Height {
+			target.Pos = gunRangeTargets[index%len(gunRangeTargets)]
+		}
 	}
 }

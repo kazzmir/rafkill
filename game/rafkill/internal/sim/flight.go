@@ -321,7 +321,7 @@ func (flight *Flight) fireWeapon(index, power int) {
 		return
 	}
 	switch weapon.Pattern {
-	case Radix, Spread, Taurus, MiniMissile, Shatter:
+	case Radix, Spread, Taurus, MiniMissile, Shatter, Yehat:
 		flight.cooldown[index] = weapon.Delay
 		flight.event(ShotSound)
 		switch weapon.Pattern {
@@ -338,6 +338,8 @@ func (flight *Flight) fireWeapon(index, power int) {
 			flight.fireMiniMissile(power, weapon.Damage)
 		case Shatter:
 			flight.fireShatter(weapon.Damage + power*2)
+		case Yehat:
+			flight.fireYehat(weapon.Damage + power*6)
 		}
 		return
 	}
@@ -566,6 +568,9 @@ func (flight *Flight) updateBullets() {
 				if enemy.HP > 0 && enemyHit(enemy, bullet.Pos, bullet.Radius) {
 					enemy.HP -= bullet.Damage
 					enemy.Flash = 4
+					if bullet.Pattern == Yehat {
+						pushYehatTarget(enemy, bullet.Pos)
+					}
 					hit = true
 					break
 				}
