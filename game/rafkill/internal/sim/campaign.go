@@ -94,6 +94,8 @@ const (
 	Yehat
 	StickyBomb
 	StickyBlast
+	Rocket
+	HeavyRocket
 )
 
 type Weapon struct {
@@ -110,7 +112,7 @@ var Weapons = [WeaponCount]Weapon{
 	{"Beam", 1, 36300, Beam, 2, 31}, {"Mini Missile", 1, 31000, MiniMissile, 4, 8},
 	{"Shatter Gun", 1, 38000, Shatter, 6, 11}, {"Yehat Gun", 1, 180000, Yehat, 10, 3},
 	{"Arc", 2, 43000, Arc, 1, 14}, {"Laser", 2, 36000, Bolt, 30, 19}, {"Sticky Bomb", 2, 350000, StickyBomb, 2, 18},
-	{"Missile", 3, 45000, Missile, 55, 30}, {"Pulse", 3, 56000, Pulse, 45, 24},
+	{"Missile", 3, 45000, Rocket, 20, 18}, {"Pulse", 3, 56000, Pulse, 45, 24},
 	{"Find Gun", 4, 38500, Seeker, 35, 19}, {"Tracker", 4, 40000, Missile, 65, 25}, {"Tractor Beam", 4, 405000, Bolt, 105, 15},
 	{"Saber Gun", 5, 285000, Saber, 130, 28}, {"Swirl Gun", 5, 92450, Swirl, 29, 21},
 	{"Iron Chain", 5, 65500, Chain, 34, 24}, {"Massive Gun", 5, 43000, Pulse, 44, 29},

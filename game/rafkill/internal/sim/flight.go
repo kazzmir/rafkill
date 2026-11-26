@@ -327,7 +327,7 @@ func (flight *Flight) fireWeapon(index, power int) {
 		return
 	}
 	switch weapon.Pattern {
-	case Radix, Spread, Taurus, MiniMissile, Shatter, Yehat, Arc, StickyBomb:
+	case Radix, Spread, Taurus, MiniMissile, Shatter, Yehat, Arc, StickyBomb, Rocket:
 		flight.cooldown[index] = weapon.Delay
 		flight.event(ShotSound)
 		switch weapon.Pattern {
@@ -350,6 +350,11 @@ func (flight *Flight) fireWeapon(index, power int) {
 			flight.fireArc(weapon.Damage + power*2)
 		case StickyBomb:
 			flight.fireStickyBomb(weapon.Damage + power*3)
+		case Rocket:
+			if power >= 2 {
+				flight.cooldown[index] -= 2
+			}
+			flight.fireRockets(power, weapon.Damage)
 		}
 		return
 	}

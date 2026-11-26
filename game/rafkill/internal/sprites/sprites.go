@@ -112,6 +112,8 @@ func (sheet Sheet) DrawBullet(dst *ebiten.Image, bullet sim.Bullet) {
 	case sim.Pulse, sim.Saber:
 		vector.StrokeCircle(dst, posX, posY, radius, 2, cyan, true)
 		vector.FillCircle(dst, posX, posY, radius*.37, paper, true)
+	case sim.Rocket, sim.HeavyRocket:
+		drawRocket(dst, bullet)
 	case sim.MiniMissile:
 		posX, posY = float32(math.Trunc(bullet.Pos.Horizontal)), float32(math.Trunc(bullet.Pos.Vertical))
 		if bullet.Age > 1 {

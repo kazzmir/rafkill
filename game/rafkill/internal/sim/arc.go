@@ -21,7 +21,14 @@ func (flight *Flight) fireArc(strength int) {
 }
 
 func projectileHits(enemy *Enemy, bullet Bullet) bool {
-	if bullet.Pattern != Arc {
+	switch bullet.Pattern {
+	case Rocket:
+		return rocketHits(enemy, bullet.Pos, 2, 13)
+	case HeavyRocket:
+		return rocketHits(enemy, bullet.Pos, 3, 20)
+	case Arc:
+		// Check the strip's rectangular hitbox below.
+	default:
 		return enemyHit(enemy, bullet.Pos, bullet.Radius)
 	}
 	// Arc_WHull uses a 4-by-16 hitbox, centered on the projectile coordinates.
