@@ -1,0 +1,53 @@
+package sim
+
+// GunRange exercises one weapon at a time with the campaign's movement,
+// projectile and collision logic, but without enemy waves or incoming fire.
+type GunRange struct {
+	Flight      *Flight
+	WeaponIndex int
+	Power       int
+	Targets     bool
+	Damage      int
+}
+
+func NewGunRange() *GunRange {
+	return &GunRange{Flight: NewFlight(NewShip(2), Rules{}, 1), Targets: true}
+}
+
+func (rangeState *GunRange) CycleWeapon(direction int) {
+	rangeState.WeaponIndex = (rangeState.WeaponIndex + direction + WeaponCount) % WeaponCount
+	rangeState.Flight.cooldown[rangeState.WeaponIndex] = 0
+	rangeState.Flight.Bullets = rangeState.Flight.Bullets[:0]
+	rangeState.Damage = 0
+}
+
+func (rangeState *GunRange) AdjustPower(amount int) {
+	rangeState.Power = min(4, max(0, rangeState.Power+amount))
+}
+
+func (rangeState *GunRange) Step(input Input) {
+	flight := rangeState.Flight
+	flight.Ticks++
+	flight.Events = flight.Events[:0]
+	flight.movePlayer(input)
+	flight.tickCooldowns()
+	if input.Fire {
+		flight.fireWeapon(rangeState.WeaponIndex, rangeState.Power)
+	}
+	if !rangeState.Targets {
+		flight.Enemies = flight.Enemies[:0]
+	} else if len(flight.Enemies) == 0 {
+		for _, position := range []Point{{160, 160}, {320, 125}, {480, 160}} {
+			flight.Enemies = append(flight.Enemies, Enemy{Pos: position, Hull: 4, HP: 10000, MaxHP: 10000})
+		}
+	}
+	for index := range flight.Enemies {
+		flight.Enemies[index].Flash = max(0, flight.Enemies[index].Flash-1)
+	}
+	flight.updateBullets()
+	for index := range flight.Enemies {
+		target := &flight.Enemies[index]
+		rangeState.Damage += target.MaxHP - target.HP
+		target.HP = target.MaxHP
+	}
+}

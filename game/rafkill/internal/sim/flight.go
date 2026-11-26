@@ -185,18 +185,7 @@ func (flight *Flight) Step(input Input) {
 	if input.Switch {
 		flight.cycleAccessory()
 	}
-	velocity := Point{input.MoveX, input.MoveY}
-	if math.Hypot(input.MoveX, input.MoveY) > 1 {
-		velocity = velocity.unit()
-	}
-	flight.Player = flight.Player.add(velocity.scale(4.1))
-	flight.Player.Horizontal = clamp(flight.Player.Horizontal, 20, Width-20)
-	flight.Player.Vertical = clamp(flight.Player.Vertical, 36, Height-20)
-	if input.MoveX == 0 {
-		flight.Bank -= sign(flight.Bank)
-	} else {
-		flight.Bank = max(-4, min(4, flight.Bank+int(math.Copysign(1, input.MoveX))))
-	}
+	flight.movePlayer(input)
 	flight.spawn()
 	flight.playerFire(input.Fire)
 	for index := range flight.Enemies {
@@ -231,6 +220,21 @@ func (flight *Flight) Step(input Input) {
 		flight.Status = Destroyed
 	} else if flight.spawnedBoss && flight.clearedAt != 0 && flight.Ticks >= flight.clearedAt {
 		flight.Status = Cleared
+	}
+}
+
+func (flight *Flight) movePlayer(input Input) {
+	velocity := Point{input.MoveX, input.MoveY}
+	if math.Hypot(input.MoveX, input.MoveY) > 1 {
+		velocity = velocity.unit()
+	}
+	flight.Player = flight.Player.add(velocity.scale(4.1))
+	flight.Player.Horizontal = clamp(flight.Player.Horizontal, 20, Width-20)
+	flight.Player.Vertical = clamp(flight.Player.Vertical, 36, Height-20)
+	if input.MoveX == 0 {
+		flight.Bank -= sign(flight.Bank)
+	} else {
+		flight.Bank = max(-4, min(4, flight.Bank+int(math.Copysign(1, input.MoveX))))
 	}
 }
 
@@ -275,11 +279,7 @@ func (flight *Flight) cycleAccessory() {
 }
 
 func (flight *Flight) playerFire(fire bool) {
-	for index := range flight.cooldown {
-		if flight.cooldown[index] > 0 {
-			flight.cooldown[index]--
-		}
-	}
+	flight.tickCooldowns()
 	if !fire {
 		return
 	}
@@ -287,42 +287,56 @@ func (flight *Flight) playerFire(fire bool) {
 	copy(loadout[:], flight.Ship.Guns[:])
 	loadout[5] = flight.Accessory()
 	for _, id := range loadout {
-		if id == 0 || flight.cooldown[id-1] > 0 {
-			continue
+		if id != 0 {
+			flight.fireWeapon(id-1, flight.Ship.Power[id-1])
 		}
-		weapon, power := Weapons[id-1], flight.Ship.Power[id-1]
-		flight.cooldown[id-1] = max(5, weapon.Delay-power)
-		flight.event(ShotSound)
-		offsets := []float64{0}
-		speed, radius := 9.0, 4.0
-		switch weapon.Pattern {
-		case Machine:
-			offsets = []float64{-.035, .035}
-			speed = 10
-		case Spread:
-			offsets = []float64{-.24, 0, .24}
-		case Arc:
-			offsets = []float64{-.48, .48}
-			speed = 8
-		case Swirl:
-			offsets = []float64{-.17, 0, .17}
-			speed = 7
-		case Chain:
-			offsets = []float64{-.11, .11}
-			radius = 7
-		case Beam:
-			speed = 15
-			radius = 6
-		case Seeker, Missile:
-			speed = 6
-			radius = 6
-		case Pulse, Saber:
-			speed = 7
-			radius = 12
+	}
+}
+
+func (flight *Flight) tickCooldowns() {
+	for index := range flight.cooldown {
+		if flight.cooldown[index] > 0 {
+			flight.cooldown[index]--
 		}
-		for _, off := range offsets {
-			flight.Bullets = append(flight.Bullets, Bullet{Pos: Point{flight.Player.Horizontal + off*24, flight.Player.Vertical - 17}, Velocity: polar(-math.Pi/2+off, speed), Friendly: true, Pattern: weapon.Pattern, Damage: weapon.Damage * (4 + power) / 4, Radius: radius})
-		}
+	}
+}
+
+func (flight *Flight) fireWeapon(index, power int) {
+	if flight.cooldown[index] > 0 {
+		return
+	}
+	weapon := Weapons[index]
+	flight.cooldown[index] = max(5, weapon.Delay-power)
+	flight.event(ShotSound)
+	offsets := []float64{0}
+	speed, radius := 9.0, 4.0
+	switch weapon.Pattern {
+	case Machine:
+		offsets = []float64{-.035, .035}
+		speed = 10
+	case Spread:
+		offsets = []float64{-.24, 0, .24}
+	case Arc:
+		offsets = []float64{-.48, .48}
+		speed = 8
+	case Swirl:
+		offsets = []float64{-.17, 0, .17}
+		speed = 7
+	case Chain:
+		offsets = []float64{-.11, .11}
+		radius = 7
+	case Beam:
+		speed = 15
+		radius = 6
+	case Seeker, Missile:
+		speed = 6
+		radius = 6
+	case Pulse, Saber:
+		speed = 7
+		radius = 12
+	}
+	for _, off := range offsets {
+		flight.Bullets = append(flight.Bullets, Bullet{Pos: Point{flight.Player.Horizontal + off*24, flight.Player.Vertical - 17}, Velocity: polar(-math.Pi/2+off, speed), Friendly: true, Pattern: weapon.Pattern, Damage: weapon.Damage * (4 + power) / 4, Radius: radius})
 	}
 }
 

@@ -4,7 +4,6 @@ import (
 	"bytes"
 	"fmt"
 	"image/color"
-	"math"
 
 	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/hajimehoshi/ebiten/v2/text/v2"
@@ -116,17 +115,6 @@ func (session *game) message(yield coroutine.YieldFunc, title string, lines []st
 	}
 }
 
-func (session *game) sprite(dst *ebiten.Image, id int, centerX, centerY, scale, rotation, alpha float64) {
-	img := session.art.sprites[id]
-	var opts ebiten.DrawImageOptions
-	opts.GeoM.Translate(-float64(img.Bounds().Dx())/2, -float64(img.Bounds().Dy())/2)
-	opts.GeoM.Scale(scale, scale)
-	opts.GeoM.Rotate(rotation)
-	opts.GeoM.Translate(math.Round(centerX), math.Round(centerY))
-	opts.ColorScale.ScaleAlpha(float32(alpha))
-	dst.DrawImage(img, &opts)
-}
-
 func (session *game) drawShop(dst *ebiten.Image, ship *sim.Ship, tab, selected, tick int, status string) {
 	dst.DrawImage(session.art.shop, nil)
 	panel(dst, 20, 20, 600, 73)
@@ -164,7 +152,7 @@ func (session *game) drawShop(dst *ebiten.Image, ship *sim.Ship, tab, selected, 
 	}
 	panel(dst, 425, 145, 195, 233)
 	centered(dst, fmt.Sprintf("HULL / MK %d", ship.Rank), 522, 159, 15, cyan)
-	session.sprite(dst, hullSprite+(ship.Rank-1)*9+4+(tick/18%9-4)/2, 522, 245, 1.7, 0, 1)
+	session.art.sprites.DrawShip(dst, ship.Rank, (tick/18%9-4)/2, sim.Point{Horizontal: 522, Vertical: 245}, 1.7)
 	bar(dst, 445, 298, 155, ship.Life, ship.MaxLife(), red)
 	bar(dst, 445, 317, 155, ship.Shield, ship.MaxShield(), cyan)
 	centered(dst, fmt.Sprintf("%d / %d GUN BANKS", equipped(ship.Guns[:]), ship.Slots()), 522, 340, 12, paper)
@@ -221,7 +209,7 @@ func (session *game) drawFlight(dst, bg *ebiten.Image, flight *sim.Flight, pause
 		if enemy.Flash > 0 {
 			alpha = .55
 		}
-		session.sprite(dst, id, enemy.Pos.Horizontal, enemy.Pos.Vertical, 1, angle, alpha)
+		session.art.sprites.Draw(dst, id, enemy.Pos.Horizontal, enemy.Pos.Vertical, 1, angle, alpha)
 		if enemy.Boss {
 			bar(dst, 220, 53, 200, enemy.HP, enemy.MaxHP, amber)
 			centered(dst, "SECTOR GUARDIAN", 320, 62, 12, paper)
@@ -237,13 +225,13 @@ func (session *game) drawFlight(dst, bg *ebiten.Image, flight *sim.Flight, pause
 		case sim.WeaponUp:
 			id = weaponUpSprite + drop.Age/3%20
 		}
-		session.sprite(dst, id, drop.Pos.Horizontal, drop.Pos.Vertical, 1, 0, 1)
+		session.art.sprites.Draw(dst, id, drop.Pos.Horizontal, drop.Pos.Vertical, 1, 0, 1)
 	}
 	for _, bullet := range flight.Bullets {
-		session.drawBullet(dst, bullet)
+		session.art.sprites.DrawBullet(dst, bullet)
 	}
 	if flight.Ship.Life > 0 && (flight.Hit/3)%2 == 0 {
-		session.sprite(dst, hullSprite+(flight.Ship.Rank-1)*9+4+flight.Bank, flight.Player.Horizontal, flight.Player.Vertical, 1, 0, 1)
+		session.art.sprites.DrawShip(dst, flight.Ship.Rank, flight.Bank, flight.Player, 1)
 		if flight.Hit > 0 && flight.Ship.Shield > 0 {
 			vector.StrokeCircle(dst, float32(flight.Player.Horizontal), float32(flight.Player.Vertical), 25, 2, cyan, true)
 		}
@@ -258,7 +246,7 @@ func (session *game) drawFlight(dst, bg *ebiten.Image, flight *sim.Flight, pause
 			id = largeBurstSprite + min(28, burst.Age/2)
 			scale = 1.7
 		}
-		session.sprite(dst, id, burst.Pos.Horizontal, burst.Pos.Vertical, scale, 0, 1)
+		session.art.sprites.Draw(dst, id, burst.Pos.Horizontal, burst.Pos.Vertical, scale, 0, 1)
 	}
 	panel(dst, 0, 0, sim.Width, 43)
 	label(dst, "HULL", 13, 5, 12, paper)
@@ -281,33 +269,5 @@ func (session *game) drawFlight(dst, bg *ebiten.Image, flight *sim.Flight, pause
 		panel(dst, 105, 179, 430, 119)
 		centered(dst, "PAUSED", 320, 193, 28, amber)
 		centered(dst, "P / ESC  RESUME     Q  ABORT SORTIE", 320, 253, 16, paper)
-	}
-}
-
-func (session *game) drawBullet(dst *ebiten.Image, bullet sim.Bullet) {
-	posX, posY, radius := float32(bullet.Pos.Horizontal), float32(bullet.Pos.Vertical), float32(bullet.Radius)
-	if bullet.Pattern == sim.Swirl {
-		session.sprite(dst, twirlSprite, bullet.Pos.Horizontal, bullet.Pos.Vertical, 1, float64(bullet.Age)*.2, 1)
-		return
-	}
-	if bullet.Pattern == sim.Chain {
-		session.sprite(dst, chainSprite, bullet.Pos.Horizontal, bullet.Pos.Vertical, 1, float64(bullet.Age)*.2, 1)
-		return
-	}
-	if !bullet.Friendly {
-		vector.FillCircle(dst, posX, posY, radius, color.RGBA{244, 92, 44, 255}, true)
-		vector.FillCircle(dst, posX, posY, radius*.48, amber, true)
-		return
-	}
-	switch bullet.Pattern {
-	case sim.Pulse, sim.Saber:
-		vector.StrokeCircle(dst, posX, posY, radius, 2, cyan, true)
-		vector.FillCircle(dst, posX, posY, radius*.37, paper, true)
-	case sim.Seeker, sim.Missile:
-		vector.StrokeLine(dst, posX, posY, posX-float32(bullet.Velocity.Horizontal), posY-float32(bullet.Velocity.Vertical), 6, amber, true)
-		vector.FillCircle(dst, posX, posY, 3, paper, true)
-	default:
-		vector.StrokeLine(dst, posX, posY, posX-float32(bullet.Velocity.Horizontal), posY-float32(bullet.Velocity.Vertical), radius, cyan, true)
-		vector.FillCircle(dst, posX, posY, 1.5, paper, true)
 	}
 }

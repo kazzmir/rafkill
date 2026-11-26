@@ -29,6 +29,10 @@ Use **↑/↓** and **Enter** in menus. In the hangar, **←/→** changes equip
 
 The game saves at the start of a campaign, after purchases or sales, and after clearing a sector. **Continue** starts in the hangar before the saved sector. The default path is `rafkill/checkpoint.json` under your user config directory. Pass `-save PATH` to use a separate file, `-save ''` to keep only an in-memory checkpoint, `-mute` to skip audio initialization, or `-l` to disable terrain.
 
+## Gun range
+
+Run `go run ./game/rafkill/test/guns` to try all 20 weapons on the starter ship without starting a campaign. **Q/E** select the previous/next gun, **A/S** raise/lower power, **arrow keys** steer, and **Space/Enter** fire. Press **T** to toggle practice targets, or **Esc/Caps Lock** to quit.
+
 ## Implementation
 
 This is a gameplay port, not a binary-compatible recreation. It uses the original eight `.lev` rule sets and ship sprites, but rebalances the weapons, enemy patterns, and collision shapes, and adds a guardian at the end of each sector. The Go edition has its own checkpoint format and does not import legacy `.rap` saves.

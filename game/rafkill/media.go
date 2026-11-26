@@ -12,18 +12,16 @@ import (
 	"github.com/hajimehoshi/ebiten/v2/audio"
 	data "github.com/kazzmir/rafkill"
 	"github.com/kazzmir/rafkill/game/rafkill/internal/assets"
+	"github.com/kazzmir/rafkill/game/rafkill/internal/sprites"
 	"github.com/kazzmir/rafkill/game/rafkill/internal/tracker"
 )
 
 const (
 	bossSprite       = 0
-	twirlSprite      = 1
-	chainSprite      = 2
 	coinSprite       = 6
 	explosionSprite  = 26
 	largeBurstSprite = 56
 	healthSprite     = 85
-	hullSprite       = 112
 	meteorSprite     = 152
 	powerSprite      = 172
 	enemySprite      = 187
@@ -43,7 +41,7 @@ const (
 )
 
 type art struct {
-	sprites     []*ebiten.Image
+	sprites     sprites.Sheet
 	title, shop *ebiten.Image
 	terrain     [3][]byte
 	palette     []color.RGBA
@@ -52,19 +50,10 @@ type art struct {
 func loadArt() (*art, error) {
 	out := &art{}
 	read := func(name string) []byte { contents, _ := data.Files.ReadFile("data/" + name); return contents }
-	objects, err := assets.Archive(read("raptor.dat"))
+	var err error
+	out.sprites, err = sprites.Load()
 	if err != nil {
 		return nil, err
-	}
-	out.sprites = make([]*ebiten.Image, len(objects))
-	for index, obj := range objects {
-		if obj.Kind == "BMP " {
-			pixels, err := assets.Sprite(obj.Data)
-			if err != nil {
-				return nil, fmt.Errorf("sprite %d: %w", index, err)
-			}
-			out.sprites[index] = ebiten.NewImageFromImage(pixels)
-		}
 	}
 	for _, entry := range []struct {
 		name string

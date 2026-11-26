@@ -1,0 +1,93 @@
+// Package sprites draws the original ships and projectiles for both Rafkill programs.
+package sprites
+
+import (
+	"fmt"
+	"image/color"
+	"math"
+
+	"github.com/hajimehoshi/ebiten/v2"
+	"github.com/hajimehoshi/ebiten/v2/vector"
+	data "github.com/kazzmir/rafkill"
+	"github.com/kazzmir/rafkill/game/rafkill/internal/assets"
+	"github.com/kazzmir/rafkill/game/rafkill/internal/sim"
+)
+
+const (
+	twirlSprite = 1
+	chainSprite = 2
+	hullSprite  = 112
+)
+
+var (
+	amber = color.RGBA{255, 199, 111, 255}
+	paper = color.RGBA{224, 234, 246, 255}
+	cyan  = color.RGBA{98, 220, 249, 255}
+)
+
+type Sheet []*ebiten.Image
+
+func Load() (Sheet, error) {
+	contents, err := data.Files.ReadFile("data/raptor.dat")
+	if err != nil {
+		return nil, err
+	}
+	objects, err := assets.Archive(contents)
+	if err != nil {
+		return nil, err
+	}
+	sheet := make(Sheet, len(objects))
+	for index, obj := range objects {
+		if obj.Kind == "BMP " {
+			pixels, err := assets.Sprite(obj.Data)
+			if err != nil {
+				return nil, fmt.Errorf("sprite %d: %w", index, err)
+			}
+			sheet[index] = ebiten.NewImageFromImage(pixels)
+		}
+	}
+	return sheet, nil
+}
+
+func (sheet Sheet) DrawShip(dst *ebiten.Image, rank, bank int, position sim.Point, scale float64) {
+	sheet.Draw(dst, hullSprite+(rank-1)*9+4+bank, position.Horizontal, position.Vertical, scale, 0, 1)
+}
+
+func (sheet Sheet) Draw(dst *ebiten.Image, id int, centerX, centerY, scale, rotation, alpha float64) {
+	img := sheet[id]
+	var opts ebiten.DrawImageOptions
+	opts.GeoM.Translate(-float64(img.Bounds().Dx())/2, -float64(img.Bounds().Dy())/2)
+	opts.GeoM.Scale(scale, scale)
+	opts.GeoM.Rotate(rotation)
+	opts.GeoM.Translate(math.Round(centerX), math.Round(centerY))
+	opts.ColorScale.ScaleAlpha(float32(alpha))
+	dst.DrawImage(img, &opts)
+}
+
+func (sheet Sheet) DrawBullet(dst *ebiten.Image, bullet sim.Bullet) {
+	posX, posY, radius := float32(bullet.Pos.Horizontal), float32(bullet.Pos.Vertical), float32(bullet.Radius)
+	if bullet.Pattern == sim.Swirl {
+		sheet.Draw(dst, twirlSprite, bullet.Pos.Horizontal, bullet.Pos.Vertical, 1, float64(bullet.Age)*.2, 1)
+		return
+	}
+	if bullet.Pattern == sim.Chain {
+		sheet.Draw(dst, chainSprite, bullet.Pos.Horizontal, bullet.Pos.Vertical, 1, float64(bullet.Age)*.2, 1)
+		return
+	}
+	if !bullet.Friendly {
+		vector.FillCircle(dst, posX, posY, radius, color.RGBA{244, 92, 44, 255}, true)
+		vector.FillCircle(dst, posX, posY, radius*.48, amber, true)
+		return
+	}
+	switch bullet.Pattern {
+	case sim.Pulse, sim.Saber:
+		vector.StrokeCircle(dst, posX, posY, radius, 2, cyan, true)
+		vector.FillCircle(dst, posX, posY, radius*.37, paper, true)
+	case sim.Seeker, sim.Missile:
+		vector.StrokeLine(dst, posX, posY, posX-float32(bullet.Velocity.Horizontal), posY-float32(bullet.Velocity.Vertical), 6, amber, true)
+		vector.FillCircle(dst, posX, posY, 3, paper, true)
+	default:
+		vector.StrokeLine(dst, posX, posY, posX-float32(bullet.Velocity.Horizontal), posY-float32(bullet.Velocity.Vertical), radius, cyan, true)
+		vector.FillCircle(dst, posX, posY, 1.5, paper, true)
+	}
+}
