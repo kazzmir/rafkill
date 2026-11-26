@@ -16,13 +16,21 @@ func NewGunRange() *GunRange {
 
 func (rangeState *GunRange) CycleWeapon(direction int) {
 	rangeState.WeaponIndex = (rangeState.WeaponIndex + direction + WeaponCount) % WeaponCount
+	rangeState.Power = min(rangeState.Power, Weapons[rangeState.WeaponIndex].MaxPower())
+	rangeState.Flight.beam.resetBurst()
 	rangeState.Flight.cooldown[rangeState.WeaponIndex] = 0
 	rangeState.Flight.Bullets = rangeState.Flight.Bullets[:0]
 	rangeState.Damage = 0
 }
 
 func (rangeState *GunRange) AdjustPower(amount int) {
-	rangeState.Power = min(4, max(0, rangeState.Power+amount))
+	weapon := Weapons[rangeState.WeaponIndex]
+	power := min(weapon.MaxPower(), max(0, rangeState.Power+amount))
+	if power != rangeState.Power && weapon.Pattern == Beam {
+		rangeState.Flight.beam.resetBurst()
+		rangeState.Flight.cooldown[rangeState.WeaponIndex] = 0
+	}
+	rangeState.Power = power
 }
 
 func (rangeState *GunRange) Step(input Input) {
@@ -33,6 +41,8 @@ func (rangeState *GunRange) Step(input Input) {
 	flight.tickCooldowns()
 	if input.Fire {
 		flight.fireWeapon(rangeState.WeaponIndex, rangeState.Power)
+	} else {
+		flight.beam.resetBurst()
 	}
 	if !rangeState.Targets {
 		flight.Enemies = flight.Enemies[:0]

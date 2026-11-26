@@ -56,11 +56,12 @@ type Enemy struct {
 }
 
 type Bullet struct {
-	Pos, Velocity        Point
-	Friendly             bool
-	Pattern, Damage, Age int
-	Radius               float64
-	MachineStrength      int // projectile hull strength, independent of the equipped gun's power
+	Pos, Velocity                    Point
+	Friendly                         bool
+	Pattern, Damage, Age             int
+	Radius                           float64
+	MachineStrength                  int // projectile hull strength, independent of the equipped gun's power
+	BeamLength, BeamAngle, BeamPower int
 }
 
 type DropKind int
@@ -109,6 +110,7 @@ type Flight struct {
 	rules                                                Rules
 	cooldown                                             [WeaponCount]int
 	machineAngle                                         int
+	beam                                                 beamState
 	groups                                               map[int]int // count of live members, including those still entering the screen
 	nextGroup, bossAt, meteorFrom, meteorUntil, supplyAt int
 	spawnedBoss                                          bool
@@ -283,6 +285,7 @@ func (flight *Flight) cycleAccessory() {
 func (flight *Flight) playerFire(fire bool) {
 	flight.tickCooldowns()
 	if !fire {
+		flight.beam.resetBurst()
 		return
 	}
 	var loadout [6]int
@@ -308,6 +311,10 @@ func (flight *Flight) fireWeapon(index, power int) {
 		return
 	}
 	weapon := Weapons[index]
+	if weapon.Pattern == Beam {
+		flight.fireBeam(index, power, weapon)
+		return
+	}
 	flight.cooldown[index] = max(5, weapon.Delay-power)
 	flight.event(ShotSound)
 	if weapon.Pattern == Machine {
@@ -328,7 +335,7 @@ func (flight *Flight) fireWeapon(index, power int) {
 	case Chain:
 		offsets = []float64{-.11, .11}
 		radius = 7
-	case Beam:
+	case Bolt:
 		speed = 15
 		radius = 6
 	case Seeker, Missile:
@@ -445,13 +452,18 @@ func (flight *Flight) enemyFire(enemy *Enemy) {
 	}
 }
 
-func enemyHit(enemy *Enemy, point Point, radius float64) bool {
-	radii := enemyRadii[enemy.Hull]
+func hitRadii(enemy *Enemy) Point {
 	if enemy.Boss {
-		radii = Point{86, 47}
-	} else if enemy.Meteor {
-		radii = Point{16, 16}
+		return Point{86, 47}
 	}
+	if enemy.Meteor {
+		return Point{16, 16}
+	}
+	return enemyRadii[enemy.Hull]
+}
+
+func enemyHit(enemy *Enemy, point Point, radius float64) bool {
+	radii := hitRadii(enemy)
 	ratioX, ratioY := (point.Horizontal-enemy.Pos.Horizontal)/(radii.Horizontal+radius), (point.Vertical-enemy.Pos.Vertical)/(radii.Vertical+radius)
 	return ratioX*ratioX+ratioY*ratioY < 1
 }
@@ -481,6 +493,14 @@ func (flight *Flight) updateBullets() {
 	flight.Bullets = slices.DeleteFunc(flight.Bullets, func(bullet Bullet) bool { return bullet.Age >= 230 })
 	keep := flight.Bullets[:0]
 	for _, bullet := range flight.Bullets {
+		if bullet.Pattern == Beam {
+			if bullet.Age == 0 {
+				flight.hitWithBeam(bullet)
+				bullet.Age++
+				keep = append(keep, bullet)
+			}
+			continue
+		}
 		bullet.Age++
 		if bullet.Friendly && (bullet.Pattern == Seeker || bullet.Pattern == Missile) {
 			best := 230.0
@@ -572,7 +592,7 @@ func (flight *Flight) updateDrops() {
 			case WeaponUp:
 				for _, id := range flight.Ship.Guns {
 					if id != 0 {
-						flight.Ship.Power[id-1] = min(4, flight.Ship.Power[id-1]+1)
+						flight.Ship.Power[id-1] = min(Weapons[id-1].MaxPower(), flight.Ship.Power[id-1]+1)
 					}
 				}
 			}

@@ -80,6 +80,8 @@ func (sheet Sheet) DrawBullet(dst *ebiten.Image, bullet sim.Bullet) {
 		return
 	}
 	switch bullet.Pattern {
+	case sim.Beam:
+		drawBeam(dst, bullet)
 	case sim.Machine:
 		ink := color.RGBA{255, 255, 255, 255}
 		switch bullet.MachineStrength {
