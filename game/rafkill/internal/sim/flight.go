@@ -315,10 +315,15 @@ func (flight *Flight) fireWeapon(index, power int) {
 		flight.fireBeam(index, power, weapon)
 		return
 	}
-	if weapon.Pattern == Radix {
+	switch weapon.Pattern {
+	case Radix, Spread:
 		flight.cooldown[index] = weapon.Delay
 		flight.event(ShotSound)
-		flight.fireRadix(power)
+		if weapon.Pattern == Radix {
+			flight.fireRadix(power)
+		} else {
+			flight.fireSpread(power, weapon.Damage)
+		}
 		return
 	}
 	flight.cooldown[index] = max(5, weapon.Delay-power)
@@ -330,7 +335,7 @@ func (flight *Flight) fireWeapon(index, power int) {
 	offsets := []float64{0}
 	speed, radius := 9.0, 4.0
 	switch weapon.Pattern {
-	case Spread:
+	case Shatter:
 		offsets = []float64{-.24, 0, .24}
 	case Arc:
 		offsets = []float64{-.48, .48}
