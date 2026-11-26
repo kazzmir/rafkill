@@ -2,6 +2,8 @@ package sim
 
 import "math"
 
+const findLockTicks = TicksPerSecond / 3
+
 // A target twice as far away has about half the weight. The one-pixel
 // floor keeps targets overlapping the player eligible without division by zero.
 func (flight *Flight) pickFindTarget(candidates []*Enemy, used map[*Enemy]bool) *Enemy {
@@ -50,7 +52,12 @@ func (flight *Flight) fireFindGun(index, power int) {
 	}
 	if len(candidates) == 0 {
 		clear(flight.findTargets[:])
+		flight.nextFindRefresh = 0
 		return
+	}
+	if flight.Ticks >= flight.nextFindRefresh {
+		clear(flight.findTargets[:])
+		flight.nextFindRefresh = flight.Ticks + findLockTicks
 	}
 	flight.cooldown[index] = 1 + flight.rng.IntN(2)
 	flight.event(ShotSound)

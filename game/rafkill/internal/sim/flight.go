@@ -7,6 +7,7 @@ import (
 )
 
 const Width, Height = 640, 480
+const TicksPerSecond = 60
 
 type Point struct{ Horizontal, Vertical float64 }
 
@@ -125,6 +126,7 @@ type Flight struct {
 	beam                                                 beamState
 	nextEnemyID                                          uint64
 	findTargets                                          [5]uint64
+	nextFindRefresh                                      int
 	groups                                               map[int]int // count of live members, including those still entering the screen
 	nextGroup, bossAt, meteorFrom, meteorUntil, supplyAt int
 	spawnedBoss                                          bool

@@ -24,6 +24,7 @@ func main() {
 	if err != nil {
 		log.Fatal(err)
 	}
+	ebiten.SetTPS(sim.TicksPerSecond)
 	ebiten.SetWindowTitle("Rafkill Gun Range")
 	ebiten.SetWindowSize(960, 720)
 	ebiten.SetWindowResizingMode(ebiten.WindowResizingModeEnabled)

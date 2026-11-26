@@ -52,6 +52,25 @@ func TestFindGunDistanceWeights(test *testing.T) {
 	}
 }
 
+func TestFindGunRefreshesLockAfterThirdOfASecond(test *testing.T) {
+	flight := NewGunRange().Flight
+	flight.Enemies = []Enemy{{Pos: Point{320, 100}, HP: 100}}
+	flight.Ticks = 10
+	flight.fireFindGun(0, 0)
+	original := flight.findTargets[0]
+	flight.Enemies = append(flight.Enemies, Enemy{Pos: flight.Player, HP: 100})
+	flight.Ticks = 29
+	flight.fireFindGun(0, 0)
+	if flight.findTargets[0] != original {
+		test.Fatal("valid lock changed before 20 ticks elapsed")
+	}
+	flight.Ticks = 30
+	flight.fireFindGun(0, 0)
+	if flight.findTargets[0] == original || flight.nextFindRefresh != 50 {
+		test.Fatal("expected a weighted retarget after 20 ticks")
+	}
+}
+
 func TestFindGunKeepsLocksThroughCompaction(test *testing.T) {
 	flight := NewGunRange().Flight
 	flight.Enemies = []Enemy{{Pos: Point{150, 100}, HP: 100}, {Pos: Point{300, 100}, HP: 100}, {Pos: Point{420, 100}, HP: 100}}
