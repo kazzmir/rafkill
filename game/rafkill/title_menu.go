@@ -77,7 +77,7 @@ func (session *game) title(yield coroutine.YieldFunc) (*sim.Ship, bool, error) {
 				return nil, false, err
 			}
 		case 4:
-			if err := session.message(yield, "CREDITS", []string{"Original Rafkill by Jon Rafkind and contributors.", "Go edition built with Ebitengine.", "Original art, sound effects, and tracker music."}); err != nil {
+			if err := session.credits(yield); err != nil {
 				return nil, false, err
 			}
 		case 5:
