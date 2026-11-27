@@ -15,6 +15,10 @@ func TestOriginalMenuFont(test *testing.T) {
 	if err != nil {
 		test.Fatal(err)
 	}
+	hud, err := MonoFont(objects[13].Data)
+	if err != nil || len(hud) != 96 || hud['S'].Bounds().Dy() != 26 {
+		test.Fatalf("unexpected LCD HUD font: %v", err)
+	}
 	glyphs, err := MonoFont(objects[28].Data)
 	if err != nil {
 		test.Fatal(err)

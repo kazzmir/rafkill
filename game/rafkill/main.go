@@ -205,6 +205,7 @@ func (session *game) fly(yield coroutine.YieldFunc, ship sim.Ship) (sim.Ship, bo
 	}
 	defer bg.Deallocate()
 	flight := sim.NewFlight(ship, session.levels[ship.Stage-1], rand.Uint64())
+	flight.Player.Vertical = sim.Height - 40
 	session.audio.song((ship.Stage-1)%5 + 1)
 	session.audio.play(fightSFX, .4)
 	pause := false

@@ -13,20 +13,28 @@ import (
 
 type menuFont map[rune]*ebiten.Image
 
-func loadMenuFont() (menuFont, error) {
+func loadBitmapFonts() (menuFont, menuFont, error) {
 	contents, err := data.Files.ReadFile("data/fonts.dat")
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	objects, err := assets.Archive(contents)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
-	const squareFont = 28 // SQUARE_PCX in src/fonts.h
-	if len(objects) <= squareFont || objects[squareFont].Kind != "FONT" {
-		return nil, fmt.Errorf("original menu font missing from fonts.dat")
+	menu, err := decodeBitmapFont(objects, 28) // SQUARE_PCX in src/fonts.h
+	if err != nil {
+		return nil, nil, err
 	}
-	glyphs, err := assets.MonoFont(objects[squareFont].Data)
+	hud, err := decodeBitmapFont(objects, 13) // LCD_PCX in src/fonts.h
+	return menu, hud, err
+}
+
+func decodeBitmapFont(objects []assets.Object, index int) (menuFont, error) {
+	if len(objects) <= index || objects[index].Kind != "FONT" {
+		return nil, fmt.Errorf("font %d missing from fonts.dat", index)
+	}
+	glyphs, err := assets.MonoFont(objects[index].Data)
 	if err != nil {
 		return nil, err
 	}

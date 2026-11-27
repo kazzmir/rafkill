@@ -41,11 +41,11 @@ const (
 )
 
 type art struct {
-	sprites     sprites.Sheet
-	menuFont    menuFont
-	title, shop *ebiten.Image
-	terrain     [3][]byte
-	palette     []color.RGBA
+	sprites           sprites.Sheet
+	menuFont, hudFont menuFont
+	title, shop       *ebiten.Image
+	terrain           [3][]byte
+	palette           []color.RGBA
 }
 
 func loadArt() (*art, error) {
@@ -56,7 +56,7 @@ func loadArt() (*art, error) {
 	if err != nil {
 		return nil, err
 	}
-	out.menuFont, err = loadMenuFont()
+	out.menuFont, out.hudFont, err = loadBitmapFonts()
 	if err != nil {
 		return nil, err
 	}

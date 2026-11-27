@@ -2,7 +2,6 @@ package main
 
 import (
 	"bytes"
-	"fmt"
 	"image/color"
 
 	"github.com/hajimehoshi/ebiten/v2"
@@ -19,7 +18,6 @@ var (
 	paper      = color.RGBA{224, 234, 246, 255}
 	subdued    = color.RGBA{152, 170, 192, 255}
 	cyan       = color.RGBA{98, 220, 249, 255}
-	red        = color.RGBA{246, 95, 80, 255}
 	panelColor = color.NRGBA{8, 13, 26, 231}
 	edgeColor  = color.RGBA{65, 90, 117, 255}
 	fontSource = makeFont()
@@ -166,26 +164,10 @@ func (session *game) drawFlight(dst, bg *ebiten.Image, flight *sim.Flight, pause
 		}
 		session.art.sprites.Draw(dst, id, burst.Pos.Horizontal, burst.Pos.Vertical, scale, 0, 1)
 	}
-	panel(dst, 0, 0, sim.Width, 43)
-	label(dst, "HULL", 13, 5, 12, paper)
-	label(dst, "SHIELD", 13, 22, 12, paper)
-	bar(dst, 68, 9, 110, flight.Ship.Life, flight.Ship.MaxLife(), red)
-	bar(dst, 68, 26, 110, flight.Ship.Shield, flight.Ship.MaxShield(), cyan)
-	centered(dst, fmt.Sprintf("SECTOR %02d / %02d", flight.Ship.Stage, sim.StageCount), 320, 7, 16, amber)
-	bank := "PRIMARY"
-	if id := flight.Accessory(); id != 0 {
-		bank = "AUX: " + sim.Weapons[id-1].Name
-	}
-	centered(dst, bank, 320, 25, 11, subdued)
-	drawLabel(dst, fmt.Sprintf("%d CR", flight.Ship.Credits), 627, 10, 17, paper, text.AlignEnd)
-	if flight.Ticks < 130 {
-		panel(dst, 160, 191, 320, 62)
-		centered(dst, fmt.Sprintf("ENTERING SECTOR %02d", flight.Ship.Stage), 320, 207, 24, amber)
+	if flight.Ship.Life > 0 {
+		session.drawClassicHUD(dst, flight)
 	}
 	if paused {
-		rect(dst, 0, 0, sim.Width, sim.Height, color.NRGBA{0, 0, 0, 148})
-		panel(dst, 105, 179, 430, 119)
-		centered(dst, "PAUSED", 320, 193, 28, amber)
-		centered(dst, "P / ESC  RESUME     Q  ABORT SORTIE", 320, 253, 16, paper)
+		session.drawClassicPause(dst)
 	}
 }
