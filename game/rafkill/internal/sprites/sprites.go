@@ -95,6 +95,8 @@ func (sheet Sheet) DrawBullet(dst *ebiten.Image, bullet sim.Bullet) {
 		vector.FillCircle(dst, posX, posY, radius, saturatedHue(bullet.TractorHue, 255), false)
 	case sim.Arc:
 		drawArc(dst, bullet)
+	case sim.Laser:
+		drawLaser(dst, bullet)
 	case sim.StickyBomb:
 		sheet.Draw(dst, stickySprite+(bullet.Age+6)%7, bullet.Pos.Horizontal, bullet.Pos.Vertical, 1, 0, 1)
 	case sim.StickyBlast:

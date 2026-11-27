@@ -66,6 +66,8 @@ type Bullet struct {
 	MachineStrength                  int // projectile hull strength, independent of the equipped gun's power
 	BeamLength, BeamAngle, BeamPower int
 	TractorHue                       int
+	LaserLife                        int
+	laserContacts                    []uint64
 	ChainFrame                       int // zero for invisible sweep samples, otherwise sprite index plus one
 	ChainAnchor                      Point
 	MassivePhase                     int
@@ -380,7 +382,7 @@ func (flight *Flight) fireWeapon(index, power int) {
 		return
 	}
 	switch weapon.Pattern {
-	case Radix, Spread, Taurus, MiniMissile, Shatter, Yehat, Arc, StickyBomb, Rocket, SmallPulse, Tracker:
+	case Radix, Spread, Taurus, MiniMissile, Shatter, Yehat, Arc, StickyBomb, Rocket, SmallPulse, Tracker, Laser:
 		flight.cooldown[index] = weapon.Delay
 		flight.event(ShotSound)
 		switch weapon.Pattern {
@@ -413,6 +415,8 @@ func (flight *Flight) fireWeapon(index, power int) {
 			flight.firePulse(power)
 		case Tracker:
 			flight.fireTracker(power, weapon.Damage)
+		case Laser:
+			flight.fireLaser(power, weapon.Damage)
 		}
 		return
 	}
@@ -425,9 +429,6 @@ func (flight *Flight) fireWeapon(index, power int) {
 	offsets := []float64{0}
 	speed, radius := 9.0, 4.0
 	switch weapon.Pattern {
-	case Bolt:
-		speed = 15
-		radius = 6
 	case Pulse:
 		speed = 7
 		radius = 12
@@ -639,8 +640,19 @@ func (flight *Flight) updateBullets() {
 					if bullet.Pattern == Tracker && !flight.trackerContact(&bullet, enemy) {
 						continue
 					}
+					if bullet.Pattern == Laser && !flight.laserContact(&bullet, enemy) {
+						continue
+					}
 					enemy.HP -= bullet.Damage
 					enemy.Flash = 4
+					if bullet.Pattern == Laser {
+						flight.Bursts = append(flight.Bursts, Burst{Pos: bullet.Pos, Impact: true})
+						if bullet.LaserLife > 0 {
+							continue
+						}
+						hit = true
+						break
+					}
 					if bullet.Pattern == Yehat {
 						pushYehatTarget(enemy, bullet.Pos)
 					}

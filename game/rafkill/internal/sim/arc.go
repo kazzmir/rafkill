@@ -22,6 +22,8 @@ func (flight *Flight) fireArc(strength int) {
 
 func projectileHits(enemy *Enemy, bullet Bullet) bool {
 	switch bullet.Pattern {
+	case Laser:
+		return stripHits(enemy, bullet, bullet.LaserLength())
 	case Rocket:
 		return rocketHits(enemy, bullet.Pos, 2, 13)
 	case HeavyRocket:
@@ -37,8 +39,11 @@ func projectileHits(enemy *Enemy, bullet Bullet) bool {
 	default:
 		return enemyHit(enemy, bullet.Pos, bullet.Radius)
 	}
-	// Arc_WHull uses a 4-by-16 hitbox, centered on the projectile coordinates.
-	halfLength := float64(ArcLength) / 2
+	return stripHits(enemy, bullet, ArcLength)
+}
+
+func stripHits(enemy *Enemy, bullet Bullet, length int) bool {
+	halfLength := float64(length) / 2
 	closest := Point{
 		clamp(enemy.Pos.Horizontal, bullet.Pos.Horizontal-bullet.Radius, bullet.Pos.Horizontal+bullet.Radius),
 		clamp(enemy.Pos.Vertical, bullet.Pos.Vertical-halfLength, bullet.Pos.Vertical+halfLength),
