@@ -27,11 +27,6 @@ func drawRadar(dst *ebiten.Image, flight *sim.Flight) {
 	rect(dst, left, top, 1, radarHeight, edge)
 	rect(dst, left+radarWidth-1, top, 1, radarHeight, edge)
 	worldWidth := flight.WorldWidth()
-	scale := float32(radarWidth-4) / float32(worldWidth)
-	viewport := color.NRGBA{148, 205, 168, 122}
-	start := left + 2 + float32(flight.CameraLeft())*scale
-	rect(dst, start, top+2, 1, radarHeight-4, viewport)
-	rect(dst, start+sim.Width*scale-1, top+2, 1, radarHeight-4, viewport)
 	for _, enemy := range flight.Enemies {
 		if enemy.HP <= 0 {
 			continue
