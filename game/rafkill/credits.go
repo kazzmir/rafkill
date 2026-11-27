@@ -21,6 +21,7 @@ var creditLines = [...]string{
 }
 
 const creditDepth = 550
+const creditTunnelInterval = 2 // Update the starfield at 30 Hz; text still runs at 60 Hz.
 
 type creditStar struct {
 	centerX, centerY, offsetX, offsetY int
@@ -39,6 +40,7 @@ type creditScene struct {
 	bright, dark                        [3]int
 	brightGoal, darkGoal                [3]int
 	shades                              [60]color.RGBA
+	tunnelTicks                         int
 	textY, shade                        int
 }
 
@@ -134,7 +136,10 @@ func (scene *creditScene) updateTunnel() {
 }
 
 func (scene *creditScene) step() {
-	scene.updateTunnel()
+	scene.tunnelTicks++
+	if scene.tunnelTicks%creditTunnelInterval == 0 {
+		scene.updateTunnel()
+	}
 	scene.textY = max(100, scene.textY-4)
 	if scene.textY == 100 {
 		scene.shade = (scene.shade + 1) % len(scene.shades)
