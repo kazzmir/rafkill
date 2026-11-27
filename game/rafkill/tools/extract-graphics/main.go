@@ -17,9 +17,13 @@ import (
 var unsafeName = regexp.MustCompile(`[^A-Za-z0-9_-]+`)
 
 func main() {
-	source := flag.String("input", "data/raptor.dat", "original Allegro datafile")
+	source := flag.String("input", "", "path to the original Allegro datafile (required)")
 	output := flag.String("output", "data/graphics", "extraction directory")
 	flag.Parse()
+	if *source == "" {
+		flag.Usage()
+		os.Exit(2)
+	}
 	if err := extract(*source, *output); err != nil {
 		log.Fatal(err)
 	}

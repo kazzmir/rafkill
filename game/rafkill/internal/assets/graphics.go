@@ -11,7 +11,7 @@ import (
 )
 
 // Graphics opens the extracted PNGs on files. Their numeric prefixes preserve
-// the sprite indices in data/raptor.h, including contiguous animation frames.
+// the legacy sprite indices, including contiguous animation frames.
 func Graphics(files fs.FS) ([]image.Image, error) {
 	const directory = "data/graphics"
 	entries, err := fs.ReadDir(files, directory)

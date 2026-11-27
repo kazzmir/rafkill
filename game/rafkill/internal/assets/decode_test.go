@@ -17,26 +17,15 @@ func TestOriginalAssets(test *testing.T) {
 		}
 		return contents
 	}
-	for _, name := range []string{"raptor.dat", "sound.dat"} {
-		objects, err := Archive(read(name))
-		if err != nil {
-			test.Fatal(name, err)
-		}
-		for index, obj := range objects {
-			switch obj.Kind {
-			case "BMP ":
-				img, err := Sprite(obj.Data)
-				if err != nil {
-					test.Fatal(name, index, err)
-				}
-				if index == 0 && (img.Bounds().Dx() != 194 || img.RGBAAt(2, 0).A != 0) {
-					test.Fatal("unexpected boss sprite")
-				}
-			case "SAMP":
-				pcm, hz, err := Sample(obj.Data)
-				if err != nil || len(pcm) == 0 || hz < 8000 {
-					test.Fatal(name, index, err)
-				}
+	objects, err := Archive(read("sound.dat"))
+	if err != nil {
+		test.Fatal(err)
+	}
+	for index, obj := range objects {
+		if obj.Kind == "SAMP" {
+			pcm, hz, err := Sample(obj.Data)
+			if err != nil || len(pcm) == 0 || hz < 8000 {
+				test.Fatalf("sound %d: %v", index, err)
 			}
 		}
 	}
@@ -57,7 +46,7 @@ func TestOriginalAssets(test *testing.T) {
 }
 
 func TestTruncatedAssets(test *testing.T) {
-	for _, name := range []string{"raptor.dat", "sound.dat"} {
+	for _, name := range []string{"fonts.dat", "sound.dat"} {
 		contents, err := data.Files.ReadFile("data/" + name)
 		if err != nil {
 			test.Fatal(err)

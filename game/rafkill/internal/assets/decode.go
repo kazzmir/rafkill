@@ -46,7 +46,7 @@ func unpack(src []byte) ([]byte, error) {
 	return dst, nil
 }
 
-// Archive reads the named-file format, preserving object indices from raptor.h.
+// Archive reads an Allegro datafile in its original object order.
 func Archive(src []byte) ([]Object, error) {
 	if len(src) >= 4 && string(src[:4]) == "slh!" {
 		var err error

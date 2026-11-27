@@ -39,7 +39,7 @@ Run `go run ./game/rafkill/test/guns` to try all 20 weapons on the starter ship 
 
 ## Sprite assets
 
-To regenerate the PNGs from the original Allegro archive, run `go run ./game/rafkill/tools/extract-graphics` from the repository root. Filenames retain the original sprite index and name. The C++ edition still uses `data/raptor.dat`.
+The PNG filenames retain the original sprite indices and names. The legacy `data/raptor.dat` and `data/raptor.h` have been removed, so the C++ edition no longer builds and runs from this checkout. If you need to regenerate the PNGs, pass a copy of the old archive to `go run ./game/rafkill/tools/extract-graphics -input /path/to/raptor.dat`.
 
 ## Implementation
 
