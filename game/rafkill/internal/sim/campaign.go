@@ -119,7 +119,7 @@ var Weapons = [WeaponCount]Weapon{
 	{"Spread Gun", 0, 31500, Spread, 7, 6}, {"Taurus Gun", 0, 145000, Taurus, 3, 14},
 	{"Beam", 1, 36300, Beam, 2, 31}, {"Mini Missile", 1, 31000, MiniMissile, 4, 8},
 	{"Shatter Gun", 1, 38000, Shatter, 6, 11}, {"Yehat Gun", 1, 180000, Yehat, 10, 3},
-	{"Arc", 2, 43000, Arc, 1, 14}, {"Laser", 2, 36000, Laser, 3, 8}, {"Sticky Bomb", 2, 350000, StickyBomb, 2, 18},
+	{"Arc", 2, 43000, Arc, 1, 14}, {"Laser", 2, 36000, Laser, 3, 8}, {"Sticky Bomb", 2, 350000, StickyBomb, 2, 36},
 	{"Missile", 3, 45000, Rocket, 20, 18}, {"Pulse", 3, 56000, SmallPulse, 1, 11},
 	{"Find Gun", 4, 38500, FindGun, 1, 1}, {"Tracker", 4, 40000, Tracker, 2, 13}, {"Tractor Beam", 4, 405000, TractorBeam, 1, 1},
 	{"Saber Gun", 5, 285000, Saber, 0, 1}, {"Swirl Gun", 5, 92450, SwirlWave, 1, 1},

@@ -55,22 +55,24 @@ func TestStickyBombDetonatesIfTargetDisappears(test *testing.T) {
 }
 
 func TestStickyBombFiringCadenceAndPower(test *testing.T) {
-	rangeState := NewGunRange()
-	rangeState.Targets = false
-	for range Weapons {
-		if Weapons[rangeState.WeaponIndex].Pattern == StickyBomb {
-			break
+	for power, interval := range [...]int{36, 33, 30, 27, 24} {
+		rangeState := NewGunRange()
+		rangeState.Targets = false
+		for range Weapons {
+			if Weapons[rangeState.WeaponIndex].Pattern == StickyBomb {
+				break
+			}
+			rangeState.CycleWeapon(1)
 		}
-		rangeState.CycleWeapon(1)
-	}
-	rangeState.AdjustPower(3)
-	for tick := 0; tick <= 18; tick++ {
-		rangeState.Step(Input{Fire: true})
-		if fired := slices.Contains(rangeState.Flight.Events, ShotSound); fired != (tick%18 == 0) {
-			test.Fatalf("unexpected firing cadence at tick %d", tick)
+		rangeState.AdjustPower(power)
+		for tick := 0; tick <= interval; tick++ {
+			rangeState.Step(Input{Fire: true})
+			if fired := slices.Contains(rangeState.Flight.Events, ShotSound); fired != (tick%interval == 0) {
+				test.Fatalf("power %d: unexpected firing cadence at tick %d", power+1, tick)
+			}
 		}
-	}
-	if rangeState.Flight.Bullets[0].Damage != 11 {
-		test.Fatal("power did not increase blast strength")
+		if rangeState.Flight.Bullets[0].Damage != 2+power*3 {
+			test.Fatalf("power %d: incorrect blast strength", power+1)
+		}
 	}
 }

@@ -404,6 +404,7 @@ func (flight *Flight) fireWeapon(index, power int) {
 		case Arc:
 			flight.fireArc(weapon.Damage + power*2)
 		case StickyBomb:
+			flight.cooldown[index] -= power * 3
 			flight.fireStickyBomb(weapon.Damage + power*3)
 		case Rocket:
 			if power >= 2 {
