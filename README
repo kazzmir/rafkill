@@ -1,7 +1,6 @@
 Rafkill
 
 Go edition: run `go run ./game/rafkill`. See game/rafkill/README.md.
-The instructions below are for the original C++ edition.
 
 INSTALL: Read INSTALL
 
@@ -27,7 +26,7 @@ world as you will be able to tell from the wierdo background I made up. Enemies
 will "fly" towards you shooting bullets at you that you should probably dodge.
 Your job is to shoot the enemies! How simple! 
 
-Killing enemies gives you money( score ). If you kill a group of enemies, 
+Killing enemies gives you money (score). If you kill a group of enemies, 
 which you can kind of tell because they move in the same pattern and are
 close to each other, you might get a handy coin which gives you more score!
 There are other powerups, so look for them too. The score lets you buy more
@@ -47,12 +46,6 @@ LEFT - Left arrow, Key pad 4, or A
 RIGHT - Right arrow, Key pad 6, or D
 SHOOT - SpaceBar, Enter, Keypad Enter
 SWITCH ALTERNATE WEAPONS - Alt key
-
-PORTING:
-
-If you would like to change the screen size look at src/defs.h and change the two variables SCALE_X and SCALE_Y. Do *not* change GRAPHICS_X and GRAPHICS_Y.
-
-To change user input or add some new fancy input device look at src/playerobj.cpp and src/playerobj.h. Write or change one of the input methods (mouseInput, keyboardInput, joyInput). An input method has to return a 'struct input' object.
 
 Enjoy the game!!
 
