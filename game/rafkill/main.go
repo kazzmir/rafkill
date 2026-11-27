@@ -239,8 +239,8 @@ func (session *game) fly(yield coroutine.YieldFunc, ship sim.Ship) (sim.Ship, bo
 			switch event {
 			case sim.ShotSound:
 				session.audio.play(shotSFX, .16)
-			case sim.ExplodeSound:
-				session.audio.play(boomSFX, .38)
+			case sim.ExplodeSound, sim.StickySound:
+				session.audio.play(boomSFX, .16)
 			case sim.PickupSound:
 				session.audio.play(powerSFX, .38)
 			case sim.HealSound:
@@ -251,8 +251,6 @@ func (session *game) fly(yield coroutine.YieldFunc, ship sim.Ship) (sim.Ship, bo
 				session.audio.play(sustainSFX, 12.0/255)
 			case sim.BossSound:
 				session.audio.play(warningSFX, .48)
-			case sim.StickySound:
-				session.audio.play(boomSFX, .38)
 			case sim.ShatterSound:
 				session.audio.play(sustainSFX, .2)
 			}
