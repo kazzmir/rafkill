@@ -21,6 +21,7 @@ func (rangeState *GunRange) CycleWeapon(direction int) {
 	rangeState.Flight.saber = saberState{}
 	rangeState.Flight.swirl = swirlState{}
 	rangeState.Flight.chain = chainState{}
+	rangeState.Flight.massive = massiveState{}
 	rangeState.Flight.cooldown[rangeState.WeaponIndex] = 0
 	rangeState.Flight.Bullets = rangeState.Flight.Bullets[:0]
 	rangeState.Damage = 0

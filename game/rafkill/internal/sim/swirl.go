@@ -23,6 +23,8 @@ func (flight *Flight) releaseWeapon(pattern int) {
 		flight.releaseSwirl()
 	case Chain:
 		flight.chain = chainState{}
+	case MassiveOrb:
+		flight.releaseMassive()
 	}
 }
 

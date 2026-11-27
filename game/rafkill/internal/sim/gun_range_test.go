@@ -16,7 +16,7 @@ func TestGunRangeFiresEveryWeapon(test *testing.T) {
 			rangeState.Step(Input{})
 			rangeState.Step(Input{})
 		}
-		if weapon.Pattern == SwirlWave {
+		if weapon.Pattern == SwirlWave || weapon.Pattern == MassiveOrb {
 			for range 20 {
 				rangeState.Step(Input{Fire: true})
 			}

@@ -81,8 +81,8 @@ func TestAccessoryCyclesWithoutDisablingPrimary(test *testing.T) {
 	world := flight(test)
 	world.Ship.Accessories = [3]int{18, 0, 20}
 	world.Step(Input{Fire: true, Switch: true})
-	if world.Accessory() != 20 || len(world.Bullets) != 3 {
-		test.Fatal("expected the machine gun's two rounds and one accessory projectile")
+	if world.Accessory() != 20 || world.MassiveCharge() != 1 || len(world.Bullets) != 2 {
+		test.Fatal("expected the machine gun's two rounds while the Massive Gun charges")
 	}
 	world.Step(Input{Switch: true})
 	if world.Accessory() != 18 {

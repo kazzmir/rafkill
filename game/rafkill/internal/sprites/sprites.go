@@ -89,6 +89,8 @@ func (sheet Sheet) DrawBullet(dst *ebiten.Image, bullet sim.Bullet) {
 		drawSaber(dst, bullet)
 	case sim.SwirlWave:
 		drawSwirlWave(dst, bullet)
+	case sim.MassiveOrbit, sim.MassiveOrb:
+		drawMassive(dst, bullet)
 	case sim.TractorBeam:
 		vector.FillCircle(dst, posX, posY, radius, saturatedHue(bullet.TractorHue, 255), false)
 	case sim.Arc:

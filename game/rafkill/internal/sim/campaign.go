@@ -102,6 +102,8 @@ const (
 	Tracker
 	TractorBeam
 	SwirlWave
+	MassiveOrb
+	MassiveOrbit
 )
 
 type Weapon struct {
@@ -121,7 +123,7 @@ var Weapons = [WeaponCount]Weapon{
 	{"Missile", 3, 45000, Rocket, 20, 18}, {"Pulse", 3, 56000, SmallPulse, 1, 11},
 	{"Find Gun", 4, 38500, FindGun, 1, 1}, {"Tracker", 4, 40000, Tracker, 2, 13}, {"Tractor Beam", 4, 405000, TractorBeam, 1, 1},
 	{"Saber Gun", 5, 285000, Saber, 0, 1}, {"Swirl Gun", 5, 92450, SwirlWave, 1, 1},
-	{"Iron Chain", 5, 65500, Chain, 0, 1}, {"Massive Gun", 5, 43000, Pulse, 44, 29},
+	{"Iron Chain", 5, 65500, Chain, 0, 1}, {"Massive Gun", 5, 43000, MassiveOrb, 1, 1},
 }
 
 func (ship Ship) Equipped(index int) bool {
@@ -147,7 +149,7 @@ func (weapon Weapon) MaxPower() int {
 		return 6
 	case Yehat:
 		return 10
-	case Saber, SwirlWave, Chain:
+	case Saber, SwirlWave, Chain, MassiveOrb:
 		return 0
 	}
 	return 4

@@ -68,6 +68,7 @@ type Bullet struct {
 	TractorHue                       int
 	ChainFrame                       int // zero for invisible sweep samples, otherwise sprite index plus one
 	ChainAnchor                      Point
+	MassivePhase                     int
 	TaurusShade, TaurusPower         int
 	fragmentHits                     int
 	trackerTarget                    uint64
@@ -135,6 +136,7 @@ type Flight struct {
 	saber                                                saberState
 	swirl                                                swirlState
 	chain                                                chainState
+	massive                                              massiveState
 	nextEnemyID                                          uint64
 	findTargets                                          [5]uint64
 	tractorTarget                                        uint64
@@ -221,6 +223,7 @@ func (flight *Flight) Step(input Input) {
 			flight.saber = saberState{}
 			flight.swirl = swirlState{}
 			flight.chain = chainState{}
+			flight.massive = massiveState{}
 		}
 	}
 	flight.movePlayer(input)
@@ -354,6 +357,10 @@ func (flight *Flight) fireWeapon(index, power int) {
 	}
 	if weapon.Pattern == TractorBeam {
 		flight.fireTractorBeam(weapon.Damage, power)
+		return
+	}
+	if weapon.Pattern == MassiveOrb {
+		flight.chargeMassive()
 		return
 	}
 	if weapon.Pattern == Chain {
@@ -588,7 +595,7 @@ func (flight *Flight) updateBullets() {
 			}
 			continue
 		}
-		if (bullet.Pattern == TractorBeam || bullet.Pattern == Chain) && bullet.Age != 0 {
+		if (bullet.Pattern == TractorBeam || bullet.Pattern == Chain || bullet.Pattern == MassiveOrbit) && bullet.Age != 0 {
 			continue
 		}
 		if bullet.Pattern == Beam || bullet.Pattern == Saber {
@@ -637,6 +644,9 @@ func (flight *Flight) updateBullets() {
 					if bullet.Pattern == Yehat {
 						pushYehatTarget(enemy, bullet.Pos)
 					}
+					if bullet.Pattern == MassiveOrb {
+						continue
+					}
 					if bullet.isPlayerPulse() || bullet.Pattern == Tracker {
 						flight.Bursts = append(flight.Bursts, Burst{Pos: bullet.Pos, Impact: true})
 						if bullet.Pattern != Tracker || bullet.trackerLife > 0 {
@@ -660,7 +670,7 @@ func (flight *Flight) updateBullets() {
 				hit = bullet.fragmentHits == 0
 			}
 		}
-		if !hit || bullet.Pattern == TractorBeam || bullet.Pattern == Chain {
+		if !hit || bullet.Pattern == TractorBeam || bullet.Pattern == Chain || bullet.Pattern == MassiveOrbit {
 			keep = append(keep, bullet)
 		}
 	}

@@ -109,6 +109,8 @@ func (demo *rangeGame) Draw(screen *ebiten.Image) {
 		powerLabel = fmt.Sprintf("Charge %d%% (hold fire, then release)", flight.SaberCharge()/2)
 	case sim.SwirlWave:
 		powerLabel = fmt.Sprintf("Charge %d%% (hold fire, then release)", flight.SwirlCharge())
+	case sim.MassiveOrb:
+		powerLabel = fmt.Sprintf("Charge %d%% (hold fire, then release)", flight.MassiveCharge()/2)
 	}
 	ebitenutil.DebugPrintAt(screen, fmt.Sprintf("%s    Target damage %d", powerLabel, demo.rangeState.Damage), 12, 24)
 	ebitenutil.DebugPrintAt(screen, "Arrows: steer   Space/Enter: fire   Q/E: gun   A/S: power   T: targets   Esc: quit", 12, 40)
