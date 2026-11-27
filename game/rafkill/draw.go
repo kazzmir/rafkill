@@ -136,16 +136,23 @@ func (session *game) drawFlight(screen, world, bg *ebiten.Image, flight *sim.Fli
 			id = healthSprite + drop.Age/3%21
 		case sim.Power:
 			id = powerSprite + drop.Age/3%14
-		case sim.WeaponUp:
-			id = weaponUpSprite + drop.Age/3%20
+		case sim.Cloak:
+			id = cloakSprite + drop.Age/3%20
 		}
 		session.art.sprites.Draw(dst, id, drop.Pos.Horizontal, drop.Pos.Vertical, 1, 0, 1)
 	}
 	for _, bullet := range flight.Bullets {
 		session.art.sprites.DrawBullet(dst, bullet)
 	}
-	if flight.Ship.Life > 0 && (flight.Hit/3)%2 == 0 {
-		session.art.sprites.DrawShip(dst, flight.Ship.Rank, flight.Bank, flight.Player, 1)
+	if flight.Ship.Life > 0 && (flight.CloakTicks > 0 || (flight.Hit/3)%2 == 0) {
+		alpha := 1.0
+		if flight.CloakTicks > 0 {
+			alpha = .45
+			if flight.CloakTicks <= sim.TicksPerSecond && (flight.Ticks/5)%2 == 0 {
+				alpha = .75
+			}
+		}
+		session.art.sprites.DrawShipAlpha(dst, flight.Ship.Rank, flight.Bank, flight.Player, 1, alpha)
 		if flight.Hit > 0 && flight.Ship.Shield > 0 {
 			vector.StrokeCircle(dst, float32(flight.Player.Horizontal), float32(flight.Player.Vertical), 25, 2, cyan, true)
 		}

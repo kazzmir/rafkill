@@ -92,7 +92,7 @@ const (
 	Coin DropKind = iota
 	Health
 	Power
-	WeaponUp
+	Cloak
 )
 
 type Drop struct {
@@ -125,6 +125,7 @@ type Flight struct {
 	Ship                                                 Ship
 	Player                                               Point
 	Bank                                                 int
+	CloakTicks                                           int
 	Ticks, Hit                                           int
 	activeAccessory                                      int
 	Status                                               Status
@@ -221,6 +222,9 @@ func (flight *Flight) Step(input Input) {
 	}
 	flight.Ticks++
 	flight.Events = flight.Events[:0]
+	if flight.CloakTicks > 0 {
+		flight.CloakTicks--
+	}
 	if flight.Hit > 0 {
 		flight.Hit--
 	}
@@ -236,6 +240,7 @@ func (flight *Flight) Step(input Input) {
 	}
 	flight.movePlayer(input)
 	flight.spawn()
+	flight.updateDrops()
 	flight.playerFire(input.Fire)
 	for index := range flight.Enemies {
 		flight.moveEnemy(&flight.Enemies[index])
@@ -264,7 +269,6 @@ func (flight *Flight) Step(input Input) {
 		flight.Bursts[index].Age++
 	}
 	flight.Bursts = slices.DeleteFunc(flight.Bursts, func(burst Burst) bool { return burst.Expired() })
-	flight.updateDrops()
 	if flight.Ship.Life <= 0 {
 		flight.Status = Destroyed
 	} else if flight.spawnedBoss && flight.clearedAt != 0 && flight.Ticks >= flight.clearedAt {
@@ -488,7 +492,7 @@ func (flight *Flight) moveEnemy(enemy *Enemy) {
 	if !enemy.Meteor && enemy.Pos.Vertical > 10 && enemy.Pos.Vertical < Height-20 && enemy.Age >= enemy.fireAt && flight.clearedAt == 0 {
 		flight.enemyFire(enemy)
 	}
-	if enemy.HP > 0 && enemyHit(enemy, flight.Player, 9) {
+	if flight.CloakTicks == 0 && enemy.HP > 0 && enemyHit(enemy, flight.Player, 9) {
 		flight.damage(18)
 		if !enemy.Boss {
 			enemy.HP = 0
@@ -581,7 +585,7 @@ func (flight *Flight) hitEnemy(enemy *Enemy, damage int) {
 }
 
 func (flight *Flight) damage(damage int) {
-	if flight.Hit != 0 {
+	if flight.Hit != 0 || flight.CloakTicks > 0 {
 		return
 	}
 	flight.Hit = 23
@@ -684,7 +688,7 @@ func (flight *Flight) updateBullets() {
 					break
 				}
 			}
-		} else if touching(bullet.Pos, flight.Player, bullet.Radius+7) {
+		} else if flight.CloakTicks == 0 && touching(bullet.Pos, flight.Player, bullet.Radius+7) {
 			flight.damage(bullet.Damage)
 			hit = true
 		}
@@ -737,19 +741,17 @@ func (flight *Flight) updateDrops() {
 			switch drop.Kind {
 			case Coin:
 				flight.Ship.Credits += 1200 + flight.Ship.Stage*300
+				flight.event(PickupSound)
 			case Health:
-				flight.Ship.Life = min(flight.Ship.MaxLife(), flight.Ship.Life+28)
+				flight.Ship.Life = min(flight.Ship.MaxLife(), flight.Ship.Life+20)
 				flight.event(HealSound)
 			case Power:
-				flight.Ship.Shield = min(flight.Ship.MaxShield(), flight.Ship.Shield+36)
-			case WeaponUp:
-				for _, id := range flight.Ship.Guns {
-					if id != 0 {
-						flight.Ship.Power[id-1] = Weapons[id-1].ClampPower(flight.Ship.Power[id-1] + 1)
-					}
-				}
+				flight.upgradePrimaryGun()
+				flight.event(PickupSound)
+			case Cloak:
+				flight.CloakTicks = 5 * TicksPerSecond
+				flight.event(PickupSound)
 			}
-			flight.event(PickupSound)
 			continue
 		}
 		keep = append(keep, drop)

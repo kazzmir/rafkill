@@ -53,7 +53,11 @@ func Load() (Sheet, error) {
 }
 
 func (sheet Sheet) DrawShip(dst *ebiten.Image, rank, bank int, position sim.Point, scale float64) {
-	sheet.Draw(dst, hullSprite+(rank-1)*9+4+bank, position.Horizontal, position.Vertical, scale, 0, 1)
+	sheet.DrawShipAlpha(dst, rank, bank, position, scale, 1)
+}
+
+func (sheet Sheet) DrawShipAlpha(dst *ebiten.Image, rank, bank int, position sim.Point, scale, alpha float64) {
+	sheet.Draw(dst, hullSprite+(rank-1)*9+4+bank, position.Horizontal, position.Vertical, scale, 0, alpha)
 }
 
 func (sheet Sheet) Draw(dst *ebiten.Image, id int, centerX, centerY, scale, rotation, alpha float64) {

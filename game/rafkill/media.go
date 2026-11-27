@@ -25,7 +25,7 @@ const (
 	meteorSprite     = 152
 	powerSprite      = 172
 	enemySprite      = 187
-	weaponUpSprite   = 205
+	cloakSprite      = 205
 )
 
 const (
