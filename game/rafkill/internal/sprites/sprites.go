@@ -2,7 +2,6 @@
 package sprites
 
 import (
-	"fmt"
 	"image/color"
 	"math"
 
@@ -31,23 +30,13 @@ var (
 type Sheet []*ebiten.Image
 
 func Load() (Sheet, error) {
-	contents, err := data.Files.ReadFile("data/raptor.dat")
+	images, err := assets.Graphics(data.Files)
 	if err != nil {
 		return nil, err
 	}
-	objects, err := assets.Archive(contents)
-	if err != nil {
-		return nil, err
-	}
-	sheet := make(Sheet, len(objects))
-	for index, obj := range objects {
-		if obj.Kind == "BMP " {
-			pixels, err := assets.Sprite(obj.Data)
-			if err != nil {
-				return nil, fmt.Errorf("sprite %d: %w", index, err)
-			}
-			sheet[index] = ebiten.NewImageFromImage(pixels)
-		}
+	sheet := make(Sheet, len(images))
+	for index, pixels := range images {
+		sheet[index] = ebiten.NewImageFromImage(pixels)
 	}
 	return sheet, nil
 }

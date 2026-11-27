@@ -8,7 +8,7 @@ go run ./game/rafkill
 go build -o /tmp/rafkill-go ./game/rafkill
 ```
 
-The executable embeds the original art, level rules, sound effects, and MOD/XM music. It can run from any directory and does not need Allegro or the C++ build. On Debian/Ubuntu, install the Ebitengine build prerequisites with:
+The executable embeds the entire `data/` directory and the bundled soundtrack. Sprites load directly from PNG files in `data/graphics/` via the embedded filesystem. It can run from any directory and does not need Allegro or the C++ build. On Debian/Ubuntu, install the Ebitengine build prerequisites with:
 
 ```sh
 sudo apt install gcc libc6-dev libasound2-dev libgl1-mesa-dev \
@@ -36,6 +36,10 @@ On **Normal**, **Hard**, and **Ace**, the battlefield is 50% wider than the wind
 ## Gun range
 
 Run `go run ./game/rafkill/test/guns` to try all 20 weapons on the starter ship without starting a campaign. **Q/E** select the previous/next gun, **A/S** raise/lower power, **arrow keys** steer, and **Space/Enter** fire. Press **T** to toggle practice targets, or **Esc/Caps Lock** to quit.
+
+## Sprite assets
+
+To regenerate the PNGs from the original Allegro archive, run `go run ./game/rafkill/tools/extract-graphics` from the repository root. Filenames retain the original sprite index and name. The C++ edition still uses `data/raptor.dat`.
 
 ## Implementation
 

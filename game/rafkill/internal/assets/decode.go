@@ -14,6 +14,7 @@ var le = binary.LittleEndian
 
 type Object struct {
 	Kind string
+	Name string
 	Data []byte
 }
 
@@ -63,16 +64,21 @@ func Archive(src []byte) ([]Object, error) {
 	count := int(be.Uint32(src[4:8]))
 	src = src[8:]
 	var out []Object
+	var name string
 	for len(out) < count {
 		if len(src) < 12 {
 			return nil, io.ErrUnexpectedEOF
 		}
 		kind := string(src[:4])
+		property := string(src[4:8])
 		packed, size := int(be.Uint32(src[4:8])), int(int32(be.Uint32(src[8:12])))
 		src = src[12:]
 		if kind == "prop" {
 			if size < 0 || size > len(src) {
 				return nil, io.ErrUnexpectedEOF
+			}
+			if property == "NAME" {
+				name = string(src[:size])
 			}
 			src = src[size:]
 			continue
@@ -93,7 +99,8 @@ func Archive(src []byte) ([]Object, error) {
 		if len(data) != size {
 			return nil, fmt.Errorf("invalid %s chunk size", kind)
 		}
-		out = append(out, Object{kind, data})
+		out = append(out, Object{Kind: kind, Name: name, Data: data})
+		name = ""
 	}
 	return out, nil
 }
