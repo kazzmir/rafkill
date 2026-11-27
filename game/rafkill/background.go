@@ -8,6 +8,10 @@ import (
 
 var terrainColors = [...][3]byte{
 	{50, 15, 70}, {3, 57, 35}, {53, 24, 35}, {25, 4, 98}, {93, 78, 45},
+	{12, 36, 82}, {12, 64, 76}, {30, 52, 66}, // Midnight blue, deep teal, blue slate.
+	{37, 61, 14}, {53, 63, 35}, // Moss and olive.
+	{102, 45, 20}, {79, 19, 25}, {72, 46, 56}, // Rust, wine, dusty mauve.
+	{9, 15, 35}, {59, 38, 85}, // Near-black navy and indigo.
 }
 
 // generateTerrain makes a vertically seamless texture for the entire playfield.
