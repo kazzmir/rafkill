@@ -155,13 +155,15 @@ func (session *game) shop(yield coroutine.YieldFunc, ship *sim.Ship) (bool, erro
 		}
 		items := shopItems(ship, page, bank)
 		if direction := navigation(); direction != 0 {
+			previous := selected
 			selected = wrap(selected+direction, len(items))
 			status = ""
-			session.audio.play(menuSFX, .35)
+			if page == shopMain {
+				session.audio.menuSelectionChanged(previous, selected)
+			}
 		}
 		item := items[selected]
 		if accept() {
-			session.audio.play(selectSFX, .35)
 			switch page {
 			case shopMain:
 				switch selected {

@@ -29,16 +29,15 @@ const (
 )
 
 const (
-	selectSFX  = 0
-	menuSFX    = 1
-	warningSFX = 2
-	boomSFX    = 3
-	fightSFX   = 5
-	shotSFX    = 6
-	healthSFX  = 7
-	hitSFX     = 8
-	powerSFX   = 10
-	shatterSFX = 11
+	menuSelectSFX = 0 // INTRO_MENU_SELECT in data/sound.h
+	warningSFX    = 2
+	boomSFX       = 3
+	fightSFX      = 5
+	shotSFX       = 6
+	healthSFX     = 7
+	hitSFX        = 8
+	powerSFX      = 10
+	shatterSFX    = 11
 )
 
 type art struct {
@@ -135,6 +134,12 @@ func loadMixer(disabled bool) (*mixer, error) {
 		}
 	}
 	return sound, nil
+}
+
+func (sound *mixer) menuSelectionChanged(previous, selected int) {
+	if previous != selected {
+		sound.play(menuSelectSFX, .35)
+	}
 }
 
 func (sound *mixer) play(id int, volume float64) {

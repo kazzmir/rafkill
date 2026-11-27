@@ -36,18 +36,18 @@ func (session *game) title(yield coroutine.YieldFunc) (*sim.Ship, bool, error) {
 			return nil, false, ebiten.Termination
 		}
 		if direction := navigation(); direction != 0 {
+			previous := selected
 			for {
 				selected = wrap(selected+direction, len(choices))
 				if session.checkpoint != nil || (selected != 0 && selected != 2) {
 					break
 				}
 			}
-			session.audio.play(menuSFX, .35)
+			session.audio.menuSelectionChanged(previous, selected)
 		}
 		if !accept() {
 			continue
 		}
-		session.audio.play(selectSFX, .35)
 		switch selected {
 		case 0:
 			return session.checkpoint, true, nil
@@ -108,7 +108,9 @@ func (session *game) chooseDifficulty(yield coroutine.YieldFunc) (int, error) {
 		if escapePressed() {
 			return 0, nil
 		}
+		previous := selected
 		selected = wrap(selected+navigation(), len(entries))
+		session.audio.menuSelectionChanged(previous, selected)
 		if accept() {
 			if selected == len(entries)-1 {
 				return 0, nil
@@ -135,7 +137,9 @@ func (session *game) options(yield coroutine.YieldFunc) error {
 		if escapePressed() {
 			return nil
 		}
+		previous := selected
 		selected = wrap(selected+navigation(), 5)
+		session.audio.menuSelectionChanged(previous, selected)
 		if !accept() && !pressed(ebiten.KeyLeft, ebiten.KeyRight) {
 			continue
 		}
