@@ -37,7 +37,7 @@ const (
 	healthSFX     = 7
 	hitSFX        = 8
 	powerSFX      = 10
-	shatterSFX    = 11
+	sustainSFX    = 11 // SND_SUSTAIN in data/sound.h
 )
 
 type art struct {

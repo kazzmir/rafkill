@@ -241,12 +241,14 @@ func (session *game) fly(yield coroutine.YieldFunc, ship sim.Ship) (sim.Ship, bo
 				session.audio.play(healthSFX, .38)
 			case sim.HitSound:
 				session.audio.play(hitSFX, .42)
+			case sim.EnemyHitSound:
+				session.audio.play(sustainSFX, 12.0/255)
 			case sim.BossSound:
 				session.audio.play(warningSFX, .48)
 			case sim.StickySound:
 				session.audio.play(boomSFX, .38)
 			case sim.ShatterSound:
-				session.audio.play(shatterSFX, .2)
+				session.audio.play(sustainSFX, .2)
 			}
 		}
 		if flight.Status == sim.Destroyed {

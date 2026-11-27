@@ -113,6 +113,7 @@ const (
 	PickupSound
 	HealSound
 	HitSound
+	EnemyHitSound
 	BossSound
 	ShatterSound
 	StickySound
@@ -565,6 +566,14 @@ var enemyRadii = [10]Point{
 	{12, 20}, {24, 27}, {14, 14}, {26, 22}, {37, 25},
 }
 
+func (flight *Flight) hitEnemy(enemy *Enemy, damage int) {
+	enemy.HP -= damage
+	enemy.Flash = 4
+	if damage > 0 {
+		flight.event(EnemyHitSound)
+	}
+}
+
 func (flight *Flight) damage(damage int) {
 	if flight.Hit != 0 {
 		return
@@ -644,8 +653,7 @@ func (flight *Flight) updateBullets() {
 					if bullet.Pattern == Laser && !flight.laserContact(&bullet, enemy) {
 						continue
 					}
-					enemy.HP -= bullet.Damage
-					enemy.Flash = 4
+					flight.hitEnemy(enemy, bullet.Damage)
 					if bullet.Pattern == Laser {
 						flight.Bursts = append(flight.Bursts, Burst{Pos: bullet.Pos, Impact: true})
 						if bullet.LaserLife > 0 {

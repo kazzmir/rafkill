@@ -44,8 +44,7 @@ func (flight *Flight) hitWithBeam(beam Bullet) {
 		}
 		closest := Point{clamp(enemy.Pos.Horizontal, left, right), clamp(enemy.Pos.Vertical, top, bottom)}
 		if enemyHit(enemy, closest, 0) {
-			enemy.HP -= beam.Damage
-			enemy.Flash = 4
+			flight.hitEnemy(enemy, beam.Damage)
 		}
 	}
 }

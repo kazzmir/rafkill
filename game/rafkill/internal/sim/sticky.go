@@ -65,8 +65,7 @@ func (flight *Flight) stepSticky(bomb *Bullet) bool {
 	for index := range flight.Enemies {
 		target := &flight.Enemies[index]
 		if target.HP > 0 && enemyHit(target, bomb.Pos, hitRadius) {
-			target.HP -= bomb.Damage
-			target.Flash = 4
+			flight.hitEnemy(target, bomb.Damage)
 		}
 	}
 	return true
