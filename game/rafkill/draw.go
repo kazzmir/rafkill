@@ -90,20 +90,27 @@ func bar(dst *ebiten.Image, posX, posY, width float32, value, maxValue int, fill
 	rect(dst, posX, posY, width*float32(value)/float32(maxValue), 8, fill)
 }
 
-func (session *game) drawFlight(dst, bg *ebiten.Image, flight *sim.Flight, paused bool) {
+func (session *game) drawFlight(screen, world, bg *ebiten.Image, flight *sim.Flight, paused bool) {
+	dst := screen
+	if world != nil {
+		dst = world
+	}
+	worldWidth := flight.WorldWidth()
 	if session.background {
 		scroll := int(float64(flight.Ticks)*1.55) % sim.Height
-		for _, at := range []int{scroll - sim.Height, scroll} {
-			var opts ebiten.DrawImageOptions
-			opts.GeoM.Translate(0, float64(at))
-			dst.DrawImage(bg, &opts)
+		for left := 0; left < worldWidth; left += sim.Width {
+			for _, at := range []int{scroll - sim.Height, scroll} {
+				var opts ebiten.DrawImageOptions
+				opts.GeoM.Translate(float64(left), float64(at))
+				dst.DrawImage(bg, &opts)
+			}
 		}
-		rect(dst, 0, 0, sim.Width, sim.Height, color.NRGBA{0, 0, 12, 55})
+		rect(dst, 0, 0, float32(worldWidth), sim.Height, color.NRGBA{0, 0, 12, 55})
 	} else {
 		dst.Fill(color.RGBA{8, 12, 23, 255})
 	}
-	for star := 0; star < 50; star++ {
-		starX := float32((53*star*star + 97*star + 71) % sim.Width)
+	for star := 0; star < 50*worldWidth/sim.Width; star++ {
+		starX := float32((53*star*star + 97*star + 71) % worldWidth)
 		starY := float32((97*star + 86 + flight.Ticks/(1+star%3)) % sim.Height)
 		rect(dst, starX, starY, 1, 1, color.NRGBA{180, 216, 240, byte(55 + 17*(star%8))})
 	}
@@ -121,10 +128,6 @@ func (session *game) drawFlight(dst, bg *ebiten.Image, flight *sim.Flight, pause
 			alpha = .55
 		}
 		session.art.sprites.Draw(dst, id, enemy.Pos.Horizontal, enemy.Pos.Vertical, 1, angle, alpha)
-		if enemy.Boss {
-			bar(dst, 220, 53, 200, enemy.HP, enemy.MaxHP, amber)
-			centered(dst, "SECTOR GUARDIAN", 320, 62, 12, paper)
-		}
 	}
 	for _, drop := range flight.Drops {
 		id := coinSprite + drop.Age/3%20
@@ -163,6 +166,19 @@ func (session *game) drawFlight(dst, bg *ebiten.Image, flight *sim.Flight, pause
 			scale = 1.7
 		}
 		session.art.sprites.Draw(dst, id, burst.Pos.Horizontal, burst.Pos.Vertical, scale, 0, 1)
+	}
+	if world != nil {
+		var opts ebiten.DrawImageOptions
+		opts.GeoM.Translate(-float64(flight.CameraLeft()), 0)
+		screen.DrawImage(world, &opts)
+		dst = screen
+		drawRadar(dst, flight)
+	}
+	for _, enemy := range flight.Enemies {
+		if enemy.Boss {
+			bar(dst, 220, 53, 200, enemy.HP, enemy.MaxHP, amber)
+			centered(dst, "SECTOR GUARDIAN", 320, 62, 12, paper)
+		}
 	}
 	if flight.Ship.Life > 0 {
 		session.drawClassicHUD(dst, flight)

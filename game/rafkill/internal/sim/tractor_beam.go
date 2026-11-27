@@ -14,7 +14,7 @@ func (flight *Flight) fireTractorBeam(baseDamage, power int) {
 		if first == nil {
 			first = enemy
 		}
-		if flight.tractorTarget != 0 && enemy.id == flight.tractorTarget && enemy.Pos.Horizontal >= 0 && enemy.Pos.Horizontal <= Width && enemy.Pos.Vertical >= 0 && enemy.Pos.Vertical <= Height {
+		if flight.tractorTarget != 0 && enemy.id == flight.tractorTarget && enemy.Pos.Horizontal >= 0 && enemy.Pos.Horizontal <= float64(flight.WorldWidth()) && enemy.Pos.Vertical >= 0 && enemy.Pos.Vertical <= Height {
 			target = enemy
 			break
 		}

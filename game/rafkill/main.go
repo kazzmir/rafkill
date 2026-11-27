@@ -206,10 +206,15 @@ func (session *game) fly(yield coroutine.YieldFunc, ship sim.Ship) (sim.Ship, bo
 	defer bg.Deallocate()
 	flight := sim.NewFlight(ship, session.levels[ship.Stage-1], rand.Uint64())
 	flight.Player.Vertical = sim.Height - 40
+	var world *ebiten.Image
+	if flight.WorldWidth() > sim.Width {
+		world = ebiten.NewImage(flight.WorldWidth(), sim.Height)
+		defer world.Deallocate()
+	}
 	session.audio.song((ship.Stage-1)%5 + 1)
 	session.audio.play(fightSFX, .4)
 	pause := false
-	session.draw = func(dst *ebiten.Image) { session.drawFlight(dst, bg, flight, pause) }
+	session.draw = func(dst *ebiten.Image) { session.drawFlight(dst, world, bg, flight, pause) }
 	for {
 		if err := yield(); err != nil {
 			return ship, false, err

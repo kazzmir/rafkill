@@ -67,7 +67,7 @@ func (flight *Flight) fireFindGun(index, power int) {
 	active := locks[:min(power+1, len(locks))]
 	for slot := range active {
 		for _, candidate := range candidates {
-			if flight.findTargets[slot] != 0 && candidate.id == flight.findTargets[slot] && candidate.Pos.Horizontal >= 0 && candidate.Pos.Horizontal <= Width && candidate.Pos.Vertical >= 0 && candidate.Pos.Vertical <= Height {
+			if flight.findTargets[slot] != 0 && candidate.id == flight.findTargets[slot] && candidate.Pos.Horizontal >= 0 && candidate.Pos.Horizontal <= float64(flight.WorldWidth()) && candidate.Pos.Vertical >= 0 && candidate.Pos.Vertical <= Height {
 				active[slot] = candidate
 				used[candidate] = true
 				break

@@ -8,6 +8,7 @@ import (
 
 const Width, Height = 640, 480
 const TicksPerSecond = 60
+const WideFieldDifficulty = 3
 
 type Point struct{ Horizontal, Vertical float64 }
 
@@ -120,6 +121,7 @@ const (
 )
 
 type Flight struct {
+	cameraLeft                                           float64
 	Ship                                                 Ship
 	Player                                               Point
 	Bank                                                 int
@@ -152,7 +154,10 @@ type Flight struct {
 
 func NewFlight(ship Ship, rules Rules, seed uint64) *Flight {
 	rng := rand.New(rand.NewPCG(seed, seed^0x92d68ca2))
-	return &Flight{Ship: ship, Player: Point{Width / 2, Height - 55}, rng: rng, rules: rules, groups: make(map[int]int), bossAt: (7000 + ship.Difficulty*250) * 3 / 4, meteorFrom: 1500 + rng.IntN(900), meteorUntil: 2800 + rng.IntN(900), supplyAt: 400 + rng.IntN(150)}
+	flight := &Flight{Ship: ship, Player: Point{0, Height - 55}, rng: rng, rules: rules, groups: make(map[int]int), bossAt: (7000 + ship.Difficulty*250) * 3 / 4, meteorFrom: 1500 + rng.IntN(900), meteorUntil: 2800 + rng.IntN(900), supplyAt: 400 + rng.IntN(150)}
+	flight.Player.Horizontal = float64(flight.WorldWidth()) / 2
+	flight.cameraLeft = float64(flight.WorldWidth()-Width) / 2
+	return flight
 }
 
 func (flight *Flight) event(event Event) {
@@ -172,7 +177,7 @@ var formations = [][]Point{
 func (flight *Flight) spawnGroup() {
 	pick := func(values []int) int { return values[flight.rng.IntN(len(values))] }
 	formation := formations[flight.rng.IntN(len(formations))]
-	origin := Point{float64(34 + flight.rng.IntN(Width-228)), float64(-110 - flight.rng.IntN(30))}
+	origin := Point{float64(34 + flight.rng.IntN(flight.WorldWidth()-228)), float64(-110 - flight.rng.IntN(30))}
 	hull, gun, move := pick(flight.rules.Hulls), pick(flight.rules.Guns), pick(flight.rules.Moves)
 	drift := Point{flight.rng.Float64()*4 - 2, 1.35 + flight.rng.Float64()*1.2}
 	level := flight.Ship.Stage
@@ -194,17 +199,17 @@ func (flight *Flight) spawn() {
 	}
 	if flight.Ticks >= flight.meteorFrom && flight.Ticks < flight.meteorUntil && flight.Ticks%95 == 0 {
 		hp := 15 + flight.Ship.Stage*5
-		flight.Enemies = append(flight.Enemies, Enemy{Pos: Point{float64(flight.rng.IntN(Width)), -30}, HP: hp, MaxHP: hp, Meteor: true, drift: Point{flight.rng.Float64()*3 - 1.5, 2.4 + flight.rng.Float64()*2}})
+		flight.Enemies = append(flight.Enemies, Enemy{Pos: Point{float64(flight.rng.IntN(flight.WorldWidth())), -30}, HP: hp, MaxHP: hp, Meteor: true, drift: Point{flight.rng.Float64()*3 - 1.5, 2.4 + flight.rng.Float64()*2}})
 	}
 	if flight.Ticks == flight.supplyAt {
-		flight.Drops = append(flight.Drops, Drop{Pos: Point{float64(80 + flight.rng.IntN(Width-160)), -20}, Kind: DropKind(1 + flight.rng.IntN(3))})
+		flight.Drops = append(flight.Drops, Drop{Pos: Point{float64(80 + flight.rng.IntN(flight.WorldWidth()-160)), -20}, Kind: DropKind(1 + flight.rng.IntN(3))})
 		if flight.supplyAt < flight.bossAt-600 {
 			flight.supplyAt += 500 + flight.rng.IntN(500)
 		}
 	}
 	if flight.Ticks == flight.bossAt {
 		hp := 240 + flight.Ship.Stage*105 + flight.Ship.Difficulty*50
-		flight.Enemies = append(flight.Enemies, Enemy{Pos: Point{Width / 2, -70}, HP: hp, MaxHP: hp, Boss: true, fireAt: 80})
+		flight.Enemies = append(flight.Enemies, Enemy{Pos: Point{float64(flight.WorldWidth()) / 2, -70}, HP: hp, MaxHP: hp, Boss: true, fireAt: 80})
 		flight.spawnedBoss = true
 		flight.event(BossSound)
 	}
@@ -273,7 +278,8 @@ func (flight *Flight) movePlayer(input Input) {
 		velocity = velocity.unit()
 	}
 	flight.Player = flight.Player.add(velocity.scale(4.1))
-	flight.Player.Horizontal = clamp(flight.Player.Horizontal, 20, Width-20)
+	flight.Player.Horizontal = clamp(flight.Player.Horizontal, 20, float64(flight.WorldWidth()-20))
+	flight.followPlayer()
 	flight.Player.Vertical = clamp(flight.Player.Vertical, 36, Height-20)
 	if input.MoveX == 0 {
 		flight.Bank -= sign(flight.Bank)
@@ -449,7 +455,7 @@ func (flight *Flight) moveEnemy(enemy *Enemy) {
 	age := float64(enemy.Age)
 	if enemy.Boss {
 		enemy.Pos.Vertical = min(110, enemy.Pos.Vertical+1.75)
-		enemy.Pos.Horizontal = Width/2 + math.Sin(age/93)*155
+		enemy.Pos.Horizontal = float64(flight.WorldWidth())/2 + math.Sin(age/93)*155
 	} else {
 		velocity := enemy.drift
 		switch enemy.move {
@@ -473,9 +479,9 @@ func (flight *Flight) moveEnemy(enemy *Enemy) {
 			velocity.Horizontal = clamp((flight.Player.Horizontal-enemy.Pos.Horizontal)/72, -2, 2) + math.Sin(age/27)
 		}
 		enemy.Pos = enemy.Pos.add(velocity)
-		if !enemy.Meteor && (enemy.Pos.Horizontal < 22 || enemy.Pos.Horizontal > Width-22) {
+		if !enemy.Meteor && (enemy.Pos.Horizontal < 22 || enemy.Pos.Horizontal > float64(flight.WorldWidth()-22)) {
 			enemy.drift.Horizontal = -enemy.drift.Horizontal
-			enemy.Pos.Horizontal = clamp(enemy.Pos.Horizontal, 22, Width-22)
+			enemy.Pos.Horizontal = clamp(enemy.Pos.Horizontal, 22, float64(flight.WorldWidth()-22))
 		}
 	}
 	enemy.velocity = enemy.Pos.sub(previous)
@@ -639,7 +645,7 @@ func (flight *Flight) updateBullets() {
 		if bullet.Pattern == Swirl {
 			bullet.Pos.Horizontal += math.Cos(float64(bullet.Age)*.24) * 2
 		}
-		if bullet.Pos.Horizontal < -25 || bullet.Pos.Horizontal > Width+25 || bullet.Pos.Vertical < -25 || bullet.Pos.Vertical > Height+25 {
+		if bullet.Pos.Horizontal < -25 || bullet.Pos.Horizontal > float64(flight.WorldWidth()+25) || bullet.Pos.Vertical < -25 || bullet.Pos.Vertical > Height+25 {
 			continue
 		}
 		hit := false
