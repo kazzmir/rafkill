@@ -98,12 +98,13 @@ func (artwork *art) background(stage int) (*ebiten.Image, error) {
 }
 
 type mixer struct {
-	ctx    *audio.Context
-	clips  [][]byte
-	voices []*audio.Player
-	music  *audio.Player
-	track  int
-	muted  bool
+	ctx          *audio.Context
+	clips        [][]byte
+	voices       []*audio.Player
+	music        *audio.Player
+	missionMusic string
+	track        int
+	muted        bool
 }
 
 func loadMixer(disabled bool) (*mixer, error) {
@@ -179,11 +180,21 @@ func (sound *mixer) song(track int) {
 }
 
 func (sound *mixer) openSong(track int) error {
-	stream, err := tracker.Open(track)
+	var stream io.Reader
+	var err error
+	if track != 0 && sound.missionMusic != "" {
+		stream, err = tracker.OpenFile(sound.missionMusic)
+		if err != nil {
+			log.Printf("custom music: %v; using the original track", err)
+		}
+	}
+	if stream == nil {
+		stream, err = tracker.Open(track)
+	}
 	if err != nil {
 		return err
 	}
-	sound.music, err = sound.ctx.NewPlayer(stream)
+	sound.music, err = sound.ctx.NewPlayerF32(stream)
 	if err != nil {
 		return err
 	}

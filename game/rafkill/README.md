@@ -1,6 +1,6 @@
 # Rafkill (Go edition)
 
-From the repository root, with Go 1.26 or later:
+From the repository root, with Go 1.27.4 or later:
 
 ```sh
 go run ./game/rafkill
@@ -15,6 +15,8 @@ sudo apt install gcc libc6-dev libasound2-dev libgl1-mesa-dev \
   libx11-dev libxcursor-dev libxi-dev libxinerama-dev libxrandr-dev \
   libxxf86vm-dev libglfw3-dev
 ```
+
+Mission music uses [`kazzmir/tracker`](https://github.com/kazzmir/tracker). To use your own `.mod`, `.s3m`, `.xm`, or `.it` track, run `go run ./game/rafkill -music path/to/track.s3m`.
 
 ## Controls
 

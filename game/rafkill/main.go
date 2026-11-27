@@ -39,12 +39,14 @@ func main() {
 	savePath := flag.String("save", filepath.Join(configDir, "rafkill", "checkpoint.json"), "checkpoint path (empty disables saving)")
 	mute := flag.Bool("mute", false, "disable audio initialization")
 	low := flag.Bool("l", false, "disable scrolling terrain")
+	music := flag.String("music", "", "play a custom MOD, S3M, XM, or IT track during missions")
 	fullscreen := flag.Bool("fullscreen", false, "start in fullscreen mode")
 	flag.Parse()
 	session, err := newGame(*savePath, *mute, !*low)
 	if err != nil {
 		log.Fatal(err)
 	}
+	session.audio.missionMusic = *music
 	ebiten.SetTPS(sim.TicksPerSecond)
 	ebiten.SetWindowTitle("Rafkill")
 	ebiten.SetWindowSize(960, 720)

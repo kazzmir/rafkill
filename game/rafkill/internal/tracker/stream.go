@@ -1,83 +1,101 @@
-// Package tracker streams Rafkill's original MOD and XM music as stereo PCM.
+// Package tracker streams MOD, S3M, XM, and IT music as stereo float32 PCM.
 package tracker
 
 import (
 	"bytes"
-	"errors"
 	"fmt"
 	"io"
+	"log"
+	"os"
+	"path/filepath"
+	"strings"
 
-	"github.com/gotracker/playback/format"
-	"github.com/gotracker/playback/mixing"
-	"github.com/gotracker/playback/mixing/sampling"
-	"github.com/gotracker/playback/output"
-	"github.com/gotracker/playback/player/feature"
-	"github.com/gotracker/playback/player/machine"
-	"github.com/gotracker/playback/player/machine/settings"
-	"github.com/gotracker/playback/player/sampler"
-	"github.com/gotracker/playback/song"
 	data "github.com/kazzmir/rafkill"
+	"github.com/kazzmir/tracker/it"
+	"github.com/kazzmir/tracker/mod"
+	"github.com/kazzmir/tracker/s3m"
+	"github.com/kazzmir/tracker/xm"
 )
 
 const SampleRate = 44100
 
-// trackerStream pulls one tracker tick at a time, on Ebitengine's audio thread.
-// There is no rendering goroutine to cancel when changing songs.
-type trackerStream struct {
-	machine machine.MachineTicker
-	sampler *sampler.Sampler
-	pending []byte
-}
-
-// Open reads track zero (the intro) or one of the five mission tracks.
 func Open(track int) (io.Reader, error) {
-	kind, name := "xm", fmt.Sprintf("music/song%d.xm", track)
+	name := fmt.Sprintf("music/song%d.xm", track)
 	if track == 0 {
-		kind, name = "mod", "data/intro.mod"
+		name = "data/intro.mod"
 	}
-	raw, err := data.Files.ReadFile(name)
+	contents, err := data.Files.ReadFile(name)
 	if err != nil {
 		return nil, err
 	}
-	features := []feature.Feature{feature.IgnoreUnknownEffect{Enabled: true}, feature.SongLoop{Count: -1}}
-	music, decoder, err := format.LoadFromReader(kind, bytes.NewReader(raw), features)
-	if err != nil {
-		return nil, err
-	}
-	var config settings.UserSettings
-	if err = decoder.ConvertFeaturesToSettings(&config, features); err != nil {
-		return nil, err
-	}
-	player, err := machine.NewMachine(music, config)
-	if err != nil {
-		return nil, err
-	}
-	stream := &trackerStream{machine: player}
-	mixer := mixing.Mixer{Channels: 2}
-	stream.sampler = sampler.NewSampler(SampleRate, 2, 1, func(premix *output.PremixData) {
-		stream.pending = mixer.Flatten(premix.SamplesLen, premix.Data, premix.MixerVolume, sampling.Format16BitLESigned)
-	})
-	return stream, nil
+	return openModule(name, contents)
 }
 
-func (stream *trackerStream) Read(dst []byte) (int, error) {
-	written := 0
-	for written < len(dst) {
-		if len(stream.pending) == 0 {
-			err := stream.machine.Tick(stream.sampler)
-			if errors.Is(err, song.ErrStopSong) {
-				return written, io.EOF
-			}
-			if err != nil {
-				return written, err
-			}
-			if len(stream.pending) == 0 {
-				return written, io.ErrNoProgress
-			}
-		}
-		copied := copy(dst[written:], stream.pending)
-		written += copied
-		stream.pending = stream.pending[copied:]
+func OpenFile(path string) (io.Reader, error) {
+	contents, err := os.ReadFile(path)
+	if err != nil {
+		return nil, err
 	}
-	return written, nil
+	return openModule(path, contents)
+}
+
+func openModule(name string, contents []byte) (io.Reader, error) {
+	source := bytes.NewReader(contents)
+	logger := log.New(io.Discard, "", 0)
+	var restart func() io.Reader
+	switch strings.ToLower(filepath.Ext(name)) {
+	case ".mod":
+		module, err := mod.Load(source)
+		if err != nil {
+			return nil, fmt.Errorf("%s: %w", name, err)
+		}
+		restart = func() io.Reader { return mod.MakePlayer(module, SampleRate).RenderToPCM() }
+	case ".s3m":
+		module, err := s3m.Load(source, logger)
+		if err != nil {
+			return nil, fmt.Errorf("%s: %w", name, err)
+		}
+		restart = func() io.Reader { return s3m.MakePlayer(module, SampleRate).RenderToPCM() }
+	case ".xm":
+		module, err := xm.Load(source, logger)
+		if err != nil {
+			return nil, fmt.Errorf("%s: %w", name, err)
+		}
+		restart = func() io.Reader { return xm.MakePlayer(module, SampleRate).RenderToPCM() }
+	case ".it":
+		module, err := it.Load(source)
+		if err != nil {
+			return nil, fmt.Errorf("%s: %w", name, err)
+		}
+		restart = func() io.Reader { return it.MakePlayer(module, SampleRate).RenderToPCM() }
+	default:
+		return nil, fmt.Errorf("%s: expected a MOD, S3M, XM, or IT module", name)
+	}
+	return &loopStream{current: restart(), restart: restart}, nil
+}
+
+// RenderToPCM produces one pass. Start a fresh player at EOF so music loops
+// without buffering the whole decoded song or keeping a worker goroutine.
+type loopStream struct {
+	current io.Reader
+	restart func() io.Reader
+}
+
+func (stream *loopStream) Read(dst []byte) (int, error) {
+	if len(dst) == 0 {
+		return 0, nil
+	}
+	count, err := stream.current.Read(dst)
+	if err != io.EOF {
+		return count, err
+	}
+	stream.current = stream.restart()
+	if count > 0 {
+		return count, nil
+	}
+	count, err = stream.current.Read(dst)
+	if count > 0 && err == io.EOF {
+		return count, nil
+	}
+	return count, err
 }
