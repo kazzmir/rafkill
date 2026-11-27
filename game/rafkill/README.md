@@ -31,6 +31,8 @@ Use **↑/↓** and **Enter** in menus. Between missions, the Buy Menu opens **W
 
 The game saves at the start of a campaign, after purchases or sales, and after clearing a sector. **Continue** starts in the hangar before the saved sector. The default path is `rafkill/checkpoint.json` under your user config directory. Pass `-save PATH` to use a separate file, `-save ''` to keep only an in-memory checkpoint, `-mute` to skip audio initialization, or `-l` to disable terrain.
 
+Each sortie generates a new scrolling terrain texture with the original color palette. Use `-l` or the Background option to turn it off.
+
 On **Normal**, **Hard**, and **Ace**, the battlefield is 50% wider than the window and scrolls as you steer. The upper-left radar shows the whole field: enemies in orange and your ship in green.
 
 ## Gun range

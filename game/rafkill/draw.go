@@ -96,14 +96,12 @@ func (session *game) drawFlight(screen, world, bg *ebiten.Image, flight *sim.Fli
 		dst = world
 	}
 	worldWidth := flight.WorldWidth()
-	if session.background {
+	if bg != nil {
 		scroll := int(float64(flight.Ticks)*1.55) % sim.Height
-		for left := 0; left < worldWidth; left += sim.Width {
-			for _, at := range []int{scroll - sim.Height, scroll} {
-				var opts ebiten.DrawImageOptions
-				opts.GeoM.Translate(float64(left), float64(at))
-				dst.DrawImage(bg, &opts)
-			}
+		for _, at := range []int{scroll - sim.Height, scroll} {
+			var opts ebiten.DrawImageOptions
+			opts.GeoM.Translate(0, float64(at))
+			dst.DrawImage(bg, &opts)
 		}
 		rect(dst, 0, 0, float32(worldWidth), sim.Height, color.NRGBA{0, 0, 12, 55})
 	} else {

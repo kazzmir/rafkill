@@ -201,13 +201,13 @@ func (session *game) campaign(yield coroutine.YieldFunc, ship sim.Ship, visitSho
 }
 
 func (session *game) fly(yield coroutine.YieldFunc, ship sim.Ship) (sim.Ship, bool, error) {
-	bg, err := session.art.background(ship.Stage)
-	if err != nil {
-		return ship, false, err
-	}
-	defer bg.Deallocate()
 	flight := sim.NewFlight(ship, session.levels[ship.Stage-1], rand.Uint64())
 	flight.Player.Vertical = sim.Height - 40
+	var bg *ebiten.Image
+	if session.background {
+		bg = ebiten.NewImageFromImage(generateTerrain(flight.WorldWidth(), sim.Height, rand.Uint64()))
+		defer bg.Deallocate()
+	}
 	var world *ebiten.Image
 	if flight.WorldWidth() > sim.Width {
 		world = ebiten.NewImage(flight.WorldWidth(), sim.Height)

@@ -1,8 +1,6 @@
 package assets
 
 import (
-	"fmt"
-	"image/color"
 	"testing"
 
 	data "github.com/kazzmir/rafkill"
@@ -22,13 +20,8 @@ func TestOriginalAssets(test *testing.T) {
 		if err != nil {
 			test.Fatal(name, err)
 		}
-		if img.Bounds().Dx() != Width || img.Bounds().Dy() != Height {
+		if img.Bounds().Dx() != 640 || img.Bounds().Dy() != 480 {
 			test.Fatal(name, img.Bounds())
-		}
-	}
-	for mapNumber := 1; mapNumber <= 3; mapNumber++ {
-		if _, err := PCK(read(fmt.Sprintf("%d.pck", mapNumber)), color.RGBA{}, color.RGBA{R: 255}); err != nil {
-			test.Fatal(mapNumber, err)
 		}
 	}
 }
@@ -42,8 +35,5 @@ func TestTruncatedAssets(test *testing.T) {
 		if _, err := Archive(contents[:size]); err == nil {
 			test.Fatalf("accepted %d bytes of fonts.dat", size)
 		}
-	}
-	if _, err := PCK([]byte{3}, color.RGBA{}, color.RGBA{}); err == nil {
-		test.Fatal("accepted truncated run")
 	}
 }

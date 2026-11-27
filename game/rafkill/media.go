@@ -2,10 +2,8 @@ package main
 
 import (
 	"fmt"
-	"image/color"
 	"io"
 	"log"
-	"strings"
 
 	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/hajimehoshi/ebiten/v2/audio"
@@ -42,8 +40,6 @@ type art struct {
 	sprites           sprites.Sheet
 	menuFont, hudFont menuFont
 	title, shop       *ebiten.Image
-	terrain           [3][]byte
-	palette           []color.RGBA
 }
 
 func loadArt() (*art, error) {
@@ -68,31 +64,7 @@ func loadArt() (*art, error) {
 		}
 		*entry.dst = ebiten.NewImageFromImage(pixels)
 	}
-	for index := range out.terrain {
-		out.terrain[index] = read(fmt.Sprintf("%d.pck", index+1))
-	}
-	palette := strings.NewReader(string(read("table.col")))
-	var count int
-	if _, err := fmt.Fscan(palette, &count); err != nil || count < 2 || count > 32 {
-		return nil, fmt.Errorf("invalid background palette")
-	}
-	for range count {
-		shade := color.RGBA{A: 255}
-		if _, err := fmt.Fscan(palette, &shade.R, &shade.G, &shade.B); err != nil {
-			return nil, err
-		}
-		out.palette = append(out.palette, shade)
-	}
 	return out, nil
-}
-
-func (artwork *art) background(stage int) (*ebiten.Image, error) {
-	first, last := (stage-1)%len(artwork.palette), stage%len(artwork.palette)
-	img, err := assets.PCK(artwork.terrain[(stage-1)%len(artwork.terrain)], artwork.palette[first], artwork.palette[last])
-	if err != nil {
-		return nil, err
-	}
-	return ebiten.NewImageFromImage(img), nil
 }
 
 type mixer struct {
