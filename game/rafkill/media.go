@@ -103,12 +103,12 @@ type mixer struct {
 	voices       []*audio.Player
 	music        *audio.Player
 	missionMusic string
-	track        int
+	playingIntro bool
 	muted        bool
 }
 
 func loadMixer(disabled bool) (*mixer, error) {
-	sound := &mixer{muted: disabled, track: -1}
+	sound := &mixer{muted: disabled}
 	if disabled {
 		return sound, nil
 	}
@@ -165,31 +165,46 @@ func (sound *mixer) play(id int, volume float64) {
 	sound.voices = append(sound.voices, voice)
 }
 
-func (sound *mixer) song(track int) {
-	if sound.ctx == nil || sound.track == track {
+func (sound *mixer) introSong() {
+	if sound.music != nil && sound.playingIntro {
+		return
+	}
+	sound.song(true)
+}
+
+func (sound *mixer) missionSong() {
+	sound.song(false)
+}
+
+func (sound *mixer) song(intro bool) {
+	if sound.ctx == nil {
 		return
 	}
 	if sound.music != nil {
 		sound.music.Close()
 		sound.music = nil
 	}
-	sound.track = track
-	if err := sound.openSong(track); err != nil {
+	sound.playingIntro = intro
+	if err := sound.openSong(intro); err != nil {
 		log.Printf("music: %v", err)
 	}
 }
 
-func (sound *mixer) openSong(track int) error {
+func (sound *mixer) openSong(intro bool) error {
 	var stream io.Reader
 	var err error
-	if track != 0 && sound.missionMusic != "" {
+	if !intro && sound.missionMusic != "" {
 		stream, err = tracker.OpenFile(sound.missionMusic)
 		if err != nil {
 			log.Printf("custom music: %v; using the original track", err)
 		}
 	}
 	if stream == nil {
-		stream, err = tracker.Open(track)
+		if intro {
+			stream, err = tracker.OpenIntro()
+		} else {
+			stream, err = tracker.OpenMission()
+		}
 	}
 	if err != nil {
 		return err

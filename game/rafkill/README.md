@@ -16,7 +16,7 @@ sudo apt install gcc libc6-dev libasound2-dev libgl1-mesa-dev \
   libxxf86vm-dev libglfw3-dev
 ```
 
-Mission music uses [`kazzmir/tracker`](https://github.com/kazzmir/tracker). To use your own `.mod`, `.s3m`, `.xm`, or `.it` track, run `go run ./game/rafkill -music path/to/track.s3m`.
+Mission music uses [`kazzmir/tracker`](https://github.com/kazzmir/tracker). Each sortie randomly picks a `.mod`, `.s3m`, `.xm`, or `.it` track from `music/`, falling back to the embedded soundtrack if needed. To force a particular track, run `go run ./game/rafkill -music path/to/track.s3m`.
 
 ## Controls
 

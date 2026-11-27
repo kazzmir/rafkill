@@ -5,8 +5,11 @@ import (
 	"bytes"
 	"fmt"
 	"io"
+	"io/fs"
 	"log"
+	"math/rand/v2"
 	"os"
+	"path"
 	"path/filepath"
 	"strings"
 
@@ -19,12 +22,49 @@ import (
 
 const SampleRate = 44100
 
-func Open(track int) (io.Reader, error) {
-	name := fmt.Sprintf("music/song%d.xm", track)
-	if track == 0 {
-		name = "data/intro.mod"
+func OpenIntro() (io.Reader, error) {
+	return openTrack(data.Files, "data/intro.mod")
+}
+
+// OpenMission picks a fresh random track for each sortie. Local music/ takes
+// precedence, with bundled tracks available when running from another directory.
+func OpenMission() (io.Reader, error) {
+	for _, files := range []fs.FS{os.DirFS("."), data.Files} {
+		tracks := missionTracks(files)
+		rand.Shuffle(len(tracks), func(first, second int) {
+			tracks[first], tracks[second] = tracks[second], tracks[first]
+		})
+		for _, track := range tracks {
+			stream, err := openTrack(files, track)
+			if err == nil {
+				return stream, nil
+			}
+			log.Printf("music: skipping %v", err)
+		}
 	}
-	contents, err := data.Files.ReadFile(name)
+	return nil, fmt.Errorf("no playable tracker modules in music/")
+}
+
+func missionTracks(files fs.FS) []string {
+	entries, err := fs.ReadDir(files, "music")
+	if err != nil {
+		return nil
+	}
+	var tracks []string
+	for _, entry := range entries {
+		if entry.IsDir() {
+			continue
+		}
+		switch strings.ToLower(path.Ext(entry.Name())) {
+		case ".mod", ".s3m", ".xm", ".it":
+			tracks = append(tracks, path.Join("music", entry.Name()))
+		}
+	}
+	return tracks
+}
+
+func openTrack(files fs.FS, name string) (io.Reader, error) {
+	contents, err := fs.ReadFile(files, name)
 	if err != nil {
 		return nil, err
 	}

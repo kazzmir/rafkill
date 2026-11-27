@@ -3,5 +3,5 @@ package rafkilldata
 
 import "embed"
 
-//go:embed data/raptor.dat data/sound.dat data/fonts.dat data/[123].pck data/*.lev data/table.col data/intro.mod data/logosmoot.pcx data/buy-menu.pcx data/buy-scene.pcx music/*.xm
+//go:embed data/raptor.dat data/sound.dat data/fonts.dat data/[123].pck data/*.lev data/table.col data/intro.mod data/logosmoot.pcx data/buy-menu.pcx data/buy-scene.pcx music
 var Files embed.FS

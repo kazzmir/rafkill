@@ -190,7 +190,7 @@ func (session *game) campaign(yield coroutine.YieldFunc, ship sim.Ship, visitSho
 			continue
 		}
 		if result.Stage == sim.StageCount {
-			session.audio.song(0)
+			session.audio.introSong()
 			session.draw = session.drawTitleBackdrop
 			return session.message(yield, "CAMPAIGN COMPLETE", []string{fmt.Sprintf("All eight sectors cleared.  Credits: %d", result.Credits), "Your last checkpoint is available from the title."})
 		}
@@ -213,7 +213,7 @@ func (session *game) fly(yield coroutine.YieldFunc, ship sim.Ship) (sim.Ship, bo
 		world = ebiten.NewImage(flight.WorldWidth(), sim.Height)
 		defer world.Deallocate()
 	}
-	session.audio.song((ship.Stage-1)%5 + 1)
+	session.audio.missionSong()
 	session.audio.play(fightSFX, .4)
 	pause := false
 	session.draw = func(dst *ebiten.Image) { session.drawFlight(dst, world, bg, flight, pause) }

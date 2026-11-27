@@ -8,7 +8,7 @@ import (
 )
 
 func (session *game) title(yield coroutine.YieldFunc) (*sim.Ship, bool, error) {
-	session.audio.song(0)
+	session.audio.introSong()
 	choices := []string{"Continue", "Play new", "Load Game", "Options", "Credits", "Quit"}
 	selected := 0
 	if session.checkpoint == nil {

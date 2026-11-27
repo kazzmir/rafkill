@@ -83,7 +83,7 @@ func repairAll(ship *sim.Ship, shield bool) bool {
 }
 
 func (session *game) shop(yield coroutine.YieldFunc, ship *sim.Ship) (bool, error) {
-	session.audio.song(0)
+	session.audio.introSong()
 	page := shopMain
 	bank, selected, tick := 0, 0, 0
 	status := ""
