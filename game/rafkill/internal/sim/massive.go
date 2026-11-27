@@ -12,7 +12,7 @@ func (flight *Flight) MassiveCharge() int { return flight.massive.charge }
 func (flight *Flight) chargeMassive() {
 	state := &flight.massive
 	state.charge = min(200, state.charge+1)
-	state.angle = (state.angle + 13) % 360
+	state.angle = (state.angle + 6) % 360
 	flight.emitMassive(MassiveOrbit)
 }
 

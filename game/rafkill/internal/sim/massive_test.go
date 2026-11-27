@@ -20,7 +20,7 @@ func TestMassiveChargesOrbitsAndLaunchesTangentially(test *testing.T) {
 		test.Fatal("expected three orbiting orbs")
 	}
 	for phase, orb := range flight.Bullets {
-		angle := float64((20*13+phase*120)%360) * math.Pi / 180
+		angle := float64((20*6+phase*120)%360) * math.Pi / 180
 		expected := flight.Player.add(polar(-angle, 50))
 		if orb.Pattern != MassiveOrbit || orb.Pos != (Point{math.Trunc(expected.Horizontal), math.Trunc(expected.Vertical)}) || orb.Velocity != (Point{}) || orb.Damage != 1 {
 			test.Fatalf("bad orbit point: %+v", orb)
