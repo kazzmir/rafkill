@@ -59,11 +59,12 @@ func parseRules(raw string) (Rules, error) {
 }
 
 type Ship struct {
-	Stage, Difficulty, Rank int
-	Life, Shield, Credits   int
-	Guns                    [5]int // 1-based indices in Weapons; zero means empty
-	Accessories             [3]int
-	Power                   [WeaponCount]int
+	Stage, Difficulty, Rank    int
+	Life, Shield, Credits      int
+	PowerBonus, PowerBonusGoal float64
+	Guns                       [5]int // 1-based indices in Weapons; zero means empty
+	Accessories                [3]int
+	Power                      [WeaponCount]int
 }
 
 func NewShip(difficulty int) Ship {

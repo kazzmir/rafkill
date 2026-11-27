@@ -121,41 +121,44 @@ const (
 )
 
 type Flight struct {
-	cameraLeft                                           float64
-	Ship                                                 Ship
-	Player                                               Point
-	Bank                                                 int
-	CloakTicks                                           int
-	Ticks, Hit                                           int
-	activeAccessory                                      int
-	Status                                               Status
-	Enemies                                              []Enemy
-	Bullets                                              []Bullet
-	Drops                                                []Drop
-	Bursts                                               []Burst
-	Events                                               []Event
-	rng                                                  *rand.Rand
-	rules                                                Rules
-	cooldown                                             [WeaponCount]int
-	machineAngle, radixAngle                             int
-	beam                                                 beamState
-	saber                                                saberState
-	swirl                                                swirlState
-	chain                                                chainState
-	massive                                              massiveState
-	nextEnemyID                                          uint64
-	findTargets                                          [5]uint64
-	tractorTarget                                        uint64
-	nextFindRefresh                                      int
-	groups                                               map[int]int // count of live members, including those still entering the screen
-	nextGroup, bossAt, meteorFrom, meteorUntil, supplyAt int
-	spawnedBoss                                          bool
-	clearedAt                                            int
+	cameraLeft                                 float64
+	Ship                                       Ship
+	Player                                     Point
+	Bank                                       int
+	CloakTicks                                 int
+	Ticks, Hit                                 int
+	activeAccessory                            int
+	Status                                     Status
+	Enemies                                    []Enemy
+	Bullets                                    []Bullet
+	Drops                                      []Drop
+	Bursts                                     []Burst
+	Events                                     []Event
+	rng                                        *rand.Rand
+	rules                                      Rules
+	cooldown                                   [WeaponCount]int
+	machineAngle, radixAngle                   int
+	beam                                       beamState
+	saber                                      saberState
+	swirl                                      swirlState
+	chain                                      chainState
+	massive                                    massiveState
+	nextEnemyID                                uint64
+	findTargets                                [5]uint64
+	tractorTarget                              uint64
+	nextFindRefresh                            int
+	groups                                     map[int]int // count of live members, including those still entering the screen
+	nextGroup, bossAt, meteorFrom, meteorUntil int
+	spawnedBoss                                bool
+	clearedAt                                  int
 }
 
 func NewFlight(ship Ship, rules Rules, seed uint64) *Flight {
 	rng := rand.New(rand.NewPCG(seed, seed^0x92d68ca2))
-	flight := &Flight{Ship: ship, Player: Point{0, Height - 55}, rng: rng, rules: rules, groups: make(map[int]int), bossAt: (7000 + ship.Difficulty*250) * 3 / 4, meteorFrom: 1500 + rng.IntN(900), meteorUntil: 2800 + rng.IntN(900), supplyAt: 400 + rng.IntN(150)}
+	flight := &Flight{Ship: ship, Player: Point{0, Height - 55}, rng: rng, rules: rules, groups: make(map[int]int), bossAt: (7000 + ship.Difficulty*250) * 3 / 4, meteorFrom: 1500 + rng.IntN(900), meteorUntil: 2800 + rng.IntN(900)}
+	if flight.Ship.PowerBonusGoal == 0 {
+		flight.Ship.PowerBonusGoal = float64(500 * max(1, ship.Difficulty))
+	}
 	flight.Player.Horizontal = float64(flight.WorldWidth()) / 2
 	flight.cameraLeft = float64(flight.WorldWidth()-Width) / 2
 	return flight
@@ -202,12 +205,6 @@ func (flight *Flight) spawn() {
 		hp := 15 + flight.Ship.Stage*5
 		flight.Enemies = append(flight.Enemies, Enemy{Pos: Point{float64(flight.rng.IntN(flight.WorldWidth())), -30}, HP: hp, MaxHP: hp, Meteor: true, drift: Point{flight.rng.Float64()*3 - 1.5, 2.4 + flight.rng.Float64()*2}})
 	}
-	if flight.Ticks == flight.supplyAt {
-		flight.Drops = append(flight.Drops, Drop{Pos: Point{float64(80 + flight.rng.IntN(flight.WorldWidth()-160)), -20}, Kind: DropKind(1 + flight.rng.IntN(3))})
-		if flight.supplyAt < flight.bossAt-600 {
-			flight.supplyAt += 500 + flight.rng.IntN(500)
-		}
-	}
 	if flight.Ticks == flight.bossAt {
 		hp := 240 + flight.Ship.Stage*105 + flight.Ship.Difficulty*50
 		flight.Enemies = append(flight.Enemies, Enemy{Pos: Point{float64(flight.WorldWidth()) / 2, -70}, HP: hp, MaxHP: hp, Boss: true, fireAt: 80})
@@ -239,6 +236,7 @@ func (flight *Flight) Step(input Input) {
 		}
 	}
 	flight.movePlayer(input)
+	flight.Ship.PowerBonus = max(0, flight.Ship.PowerBonus-flight.Ship.PowerBonusGoal/50000)
 	flight.spawn()
 	flight.updateDrops()
 	flight.playerFire(input.Fire)
@@ -256,6 +254,9 @@ func (flight *Flight) Step(input Input) {
 		}
 		flight.leaveGroup(enemy, true)
 		flight.Ship.Credits += enemy.MaxHP * 10
+		if !enemy.Meteor {
+			flight.Ship.PowerBonus = min(flight.Ship.PowerBonusGoal, flight.Ship.PowerBonus+float64(enemy.MaxHP))
+		}
 		flight.Bursts = append(flight.Bursts, Burst{Pos: enemy.Pos, Large: enemy.Boss})
 		flight.event(ExplodeSound)
 		if enemy.Boss {
@@ -265,6 +266,7 @@ func (flight *Flight) Step(input Input) {
 		}
 		return true
 	})
+	flight.dropEarnedPower()
 	for index := range flight.Bursts {
 		flight.Bursts[index].Age++
 	}
@@ -722,11 +724,7 @@ func (flight *Flight) leaveGroup(enemy Enemy, killed bool) {
 		return
 	}
 	delete(flight.groups, enemy.Group)
-	kind := Coin
-	if flight.rng.IntN(5) == 0 {
-		kind = DropKind(1 + flight.rng.IntN(3))
-	}
-	flight.Drops = append(flight.Drops, Drop{Pos: enemy.Pos, Kind: kind})
+	flight.Drops = append(flight.Drops, Drop{Pos: enemy.Pos, Kind: flight.formationReward()})
 }
 
 func (flight *Flight) updateDrops() {

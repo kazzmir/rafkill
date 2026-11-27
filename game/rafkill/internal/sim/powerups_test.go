@@ -5,6 +5,41 @@ import (
 	"testing"
 )
 
+func TestKillsEarnPowerDrop(test *testing.T) {
+	flight := NewFlight(NewShip(3), Rules{}, 1)
+	flight.bossAt = 0
+	flight.Step(Input{})
+	if flight.Ship.PowerBonusGoal != 1500 || len(flight.Drops) != 0 {
+		test.Fatal("expected a difficulty-scaled goal and no timed drop")
+	}
+	flight.Enemies = []Enemy{{MaxHP: 600}, {MaxHP: 900}}
+	flight.Step(Input{})
+	if len(flight.Drops) != 1 || flight.Drops[0].Kind != Power || flight.Drops[0].Pos.Vertical != -100 || flight.Drops[0].Pos.Horizontal >= float64(flight.WorldWidth()-25) {
+		test.Fatalf("expected a P spawn above the battlefield: %+v", flight.Drops)
+	}
+	if flight.Ship.PowerBonus != 0 || flight.Ship.PowerBonusGoal != 4500 {
+		test.Fatal("earning P should reset charge and triple the next goal")
+	}
+}
+
+func TestLowHullMakesHealthDropsMoreCommon(test *testing.T) {
+	healthy := NewGunRange().Flight
+	damaged := NewGunRange().Flight
+	healthy.Ship.Life, damaged.Ship.Life = 30, 29
+	healthyDrops, damagedDrops := 0, 0
+	for range 10000 {
+		if healthy.formationReward() == Health {
+			healthyDrops++
+		}
+		if damaged.formationReward() == Health {
+			damagedDrops++
+		}
+	}
+	if healthyDrops < 350 || healthyDrops > 550 || damagedDrops < 2200 || damagedDrops > 2600 {
+		test.Fatalf("unexpected H drop frequencies: healthy %d, damaged %d", healthyDrops, damagedDrops)
+	}
+}
+
 func TestPowerPickupUpgradesOneEligibleGun(test *testing.T) {
 	flight := NewGunRange().Flight
 	flight.Ship.Guns = [5]int{1, 5, 9}
@@ -37,7 +72,6 @@ func TestCloakLetsShipsAndShotsPassThrough(test *testing.T) {
 	flight.Ticks = 500 // Avoid spawning while testing the fuse and collision paths.
 	flight.spawnedBoss = true
 	flight.bossAt = 0
-	flight.supplyAt = 0
 	flight.Enemies = []Enemy{{Pos: flight.Player, HP: 20, fireAt: 1000}}
 	flight.Bullets = []Bullet{{Pos: flight.Player, Damage: 10}}
 	flight.Drops = []Drop{{Pos: flight.Player, Kind: Cloak}}

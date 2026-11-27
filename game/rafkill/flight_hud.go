@@ -34,6 +34,11 @@ func (session *game) drawClassicHUD(dst *ebiten.Image, flight *sim.Flight) {
 			font.draw(dst, string(glyph), float64(300+index*10), float64(y), 1, ink)
 		}
 	}
+	if ship.PowerBonusGoal > 0 {
+		const gaugeSteps = 100
+		progress := int(ship.PowerBonus / ship.PowerBonusGoal * gaugeSteps)
+		drawAttributeFade(dst, sim.Width-20, progress, gaugeSteps, [3]int{50, 80, 100}, [3]int{90, 160, 200})
+	}
 	drawAttribute(dst, sim.Width-10, ship.Life, ship.MaxLife(), [3]int{255, 0, 0})
 	drawAttribute(dst, 1, ship.Shield, ship.MaxShield(), [3]int{0, 100, 140})
 }
@@ -50,10 +55,14 @@ func levelLetter(tick, index int) (int, color.RGBA) {
 // Drawer::showAttribute used one two-pixel stripe per point of health or
 // shield, leaving visible gaps at lower hull ranks rather than a solid fill.
 func drawAttribute(dst *ebiten.Image, left, amount, capacity int, base [3]int) {
+	drawAttributeFade(dst, left, amount, capacity, base, [3]int{255, 255, 255})
+}
+
+func drawAttributeFade(dst *ebiten.Image, left, amount, capacity int, base, tip [3]int) {
 	const bottom = 470
 	for point := 0; point < min(amount, capacity); point++ {
 		y := bottom - bottom*point/capacity
-		ink := mixCreditColor(base, [3]int{255, 255, 255}, point*100/capacity, 100)
+		ink := mixCreditColor(base, tip, point*100/capacity, 100)
 		rect(dst, float32(left), float32(y), 10, 2, ink)
 	}
 }

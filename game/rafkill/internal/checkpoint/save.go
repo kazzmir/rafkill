@@ -28,6 +28,9 @@ func Read(path string) (*sim.Ship, error) {
 	if save.Version != 1 || ship.Stage < 1 || ship.Stage > sim.StageCount || ship.Difficulty < 1 || ship.Difficulty > 5 || ship.Rank < 1 || ship.Rank > 3 || ship.Credits < 0 || ship.Life < 1 || ship.Life > ship.MaxLife() || ship.Shield < 0 || ship.Shield > ship.MaxShield() || ship.Guns[0] == 0 {
 		return nil, fmt.Errorf("invalid Rafkill checkpoint")
 	}
+	if ship.PowerBonus < 0 || ship.PowerBonusGoal < 0 || ship.PowerBonus > ship.PowerBonusGoal {
+		return nil, fmt.Errorf("invalid power bonus in checkpoint")
+	}
 	for slot, id := range ship.Guns {
 		if id < 0 || id > sim.WeaponCount || id != 0 && (slot >= ship.Slots() || sim.Weapons[id-1].Slot != slot) {
 			return nil, fmt.Errorf("invalid gun slot in checkpoint")
