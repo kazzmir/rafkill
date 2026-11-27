@@ -25,7 +25,7 @@ sudo apt install gcc libc6-dev libasound2-dev libgl1-mesa-dev \
 - **Caps Lock** — same as **Esc** everywhere, including quitting from the title screen.
 - **F11** — toggle fullscreen.
 
-Use **↑/↓** and **Enter** in menus. In the hangar, **←/→** changes equipment category, **Enter** buys or upgrades, **Delete** sells eligible weapons, and **L** launches. Clear whole formations for extra pickups and spend the credits you earn on repairs, weapons, and hulls.
+Use **↑/↓** and **Enter** in menus. Between missions, the Buy Menu opens **Weapon Menu** (weapon bays and accessories), **Hull Menu** (repairs and hull upgrades), and **Save Game**. Select **Next Level** or press **L** to launch. In a weapon bay, **Enter** buys or upgrades the selected weapon, and **Delete** sells it if eligible. **Esc** or **Caps Lock** goes back. Clear whole formations for extra pickups and spend the credits you earn on repairs, weapons, and hulls.
 
 The game saves at the start of a campaign, after purchases or sales, and after clearing a sector. **Continue** starts in the hangar before the saved sector. The default path is `rafkill/checkpoint.json` under your user config directory. Pass `-save PATH` to use a separate file, `-save ''` to keep only an in-memory checkpoint, `-mute` to skip audio initialization, or `-l` to disable terrain.
 

@@ -149,8 +149,6 @@ func (session *game) save(ship sim.Ship) {
 	}
 }
 
-var difficultyNames = [...]string{"Cadet", "Easy", "Normal", "Hard", "Ace"}
-
 func (session *game) run(yield coroutine.YieldFunc) error {
 	for {
 		ship, shop, err := session.title(yield)
@@ -159,88 +157,6 @@ func (session *game) run(yield coroutine.YieldFunc) error {
 		}
 		if err := session.campaign(yield, *ship, shop); err != nil {
 			return err
-		}
-	}
-}
-
-func (session *game) title(yield coroutine.YieldFunc) (*sim.Ship, bool, error) {
-	choice := 1
-	if session.checkpoint != nil {
-		choice = 0
-	}
-	session.audio.song(0)
-	session.draw = func(dst *ebiten.Image) { session.drawTitle(dst, choice) }
-	for {
-		if err := yield(); err != nil {
-			return nil, false, err
-		}
-		if escapePressed() {
-			return nil, false, ebiten.Termination
-		}
-		if direction := navigation(); direction != 0 {
-			choice = wrap(choice+direction, 6)
-			session.audio.play(menuSFX, .35)
-		}
-		change := int(axis(pressed(ebiten.KeyRight, ebiten.KeyD), pressed(ebiten.KeyLeft, ebiten.KeyA)))
-		if choice == 2 && change != 0 {
-			session.difficulty = wrap(session.difficulty-1+change, 5) + 1
-		}
-		if !accept() {
-			continue
-		}
-		session.audio.play(selectSFX, .35)
-		switch choice {
-		case 0:
-			if session.checkpoint != nil {
-				return session.checkpoint, true, nil
-			}
-		case 1:
-			ship := sim.NewShip(session.difficulty)
-			session.save(ship)
-			return &ship, false, nil
-		case 2:
-			session.difficulty = wrap(session.difficulty, 5) + 1
-		case 3:
-			if err := session.options(yield); err != nil {
-				return nil, false, err
-			}
-			session.draw = func(dst *ebiten.Image) { session.drawTitle(dst, choice) }
-		case 4:
-			if err := session.message(yield, "FLIGHT MANUAL", []string{"Arrows, WASD or numpad: steer", "Space / Enter: fire    Alt: cycle accessory", "P / Esc / Caps Lock: pause    F11: fullscreen", "Clear whole formations for bonus pickups.", "Spend credits between stages to upgrade your ship."}); err != nil {
-				return nil, false, err
-			}
-			session.draw = func(dst *ebiten.Image) { session.drawTitle(dst, choice) }
-		case 5:
-			return nil, false, ebiten.Termination
-		}
-	}
-}
-
-func (session *game) options(yield coroutine.YieldFunc) error {
-	choice := 0
-	session.draw = func(dst *ebiten.Image) {
-		session.drawTitleBackdrop(dst)
-		panel(dst, 130, 210, 380, 212)
-		label(dst, "OPTIONS", 157, 237, 24, amber)
-		menuRows(dst, 157, 280, 328, 30, choice, []string{fmt.Sprintf("Terrain: %s", onOff(session.background)), fmt.Sprintf("Sound: %s", onOff(!session.audio.muted)), "Back"})
-	}
-	for {
-		if err := yield(); err != nil {
-			return err
-		}
-		if escapePressed() {
-			return nil
-		}
-		choice = wrap(choice+navigation(), 3)
-		if accept() || pressed(ebiten.KeyLeft, ebiten.KeyRight) {
-			switch choice {
-			case 0:
-				session.background = !session.background
-			case 1:
-				session.audio.toggle()
-			case 2:
-				return nil
-			}
 		}
 	}
 }

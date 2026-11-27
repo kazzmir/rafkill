@@ -43,6 +43,7 @@ const (
 
 type art struct {
 	sprites     sprites.Sheet
+	menuFont    menuFont
 	title, shop *ebiten.Image
 	terrain     [3][]byte
 	palette     []color.RGBA
@@ -53,6 +54,10 @@ func loadArt() (*art, error) {
 	read := func(name string) []byte { contents, _ := data.Files.ReadFile("data/" + name); return contents }
 	var err error
 	out.sprites, err = sprites.Load()
+	if err != nil {
+		return nil, err
+	}
+	out.menuFont, err = loadMenuFont()
 	if err != nil {
 		return nil, err
 	}

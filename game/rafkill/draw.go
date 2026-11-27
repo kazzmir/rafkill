@@ -56,37 +56,8 @@ func panel(dst *ebiten.Image, posX, posY, width, height float32) {
 	rect(dst, posX, posY+height-1, width, 1, edgeColor)
 }
 
-func menuRows(dst *ebiten.Image, posX, posY, width, step float32, selected int, items []string) {
-	for index, item := range items {
-		at := posY + float32(index)*step
-		ink := paper
-		if index == selected {
-			rect(dst, posX, at, width, step-2, color.RGBA{44, 54, 75, 255})
-			rect(dst, posX, at, 3, step-2, amber)
-			ink = amber
-		}
-		label(dst, item, float64(posX+13), float64(at+3), 17, ink)
-	}
-}
-
 func (session *game) drawTitleBackdrop(dst *ebiten.Image) {
 	dst.DrawImage(session.art.title, nil)
-	rect(dst, 0, 157, sim.Width, sim.Height-157, color.NRGBA{3, 6, 16, 105})
-}
-
-func (session *game) drawTitle(dst *ebiten.Image, choice int) {
-	session.drawTitleBackdrop(dst)
-	panel(dst, 130, 175, 380, 240)
-	label(dst, "FLIGHT CONTROL", 154, 187, 14, cyan)
-	resume := "Continue"
-	if session.checkpoint == nil {
-		resume += "  (no checkpoint)"
-	}
-	menuRows(dst, 151, 211, 338, 29, choice, []string{resume, "New campaign", "Difficulty: " + difficultyNames[session.difficulty-1], "Options", "Flight manual", "Quit"})
-	if session.notice != "" {
-		centered(dst, session.notice, 320, 428, 13, amber)
-	}
-	centered(dst, "↑ / ↓  SELECT     ENTER  CONFIRM     F11  FULLSCREEN", 320, 453, 13, paper)
 }
 
 func (session *game) message(yield coroutine.YieldFunc, title string, lines []string) error {
@@ -114,65 +85,6 @@ func (session *game) message(yield coroutine.YieldFunc, title string, lines []st
 			return nil
 		}
 	}
-}
-
-func (session *game) drawShop(dst *ebiten.Image, ship *sim.Ship, tab, selected, tick int, status string) {
-	dst.DrawImage(session.art.shop, nil)
-	panel(dst, 20, 20, 600, 73)
-	label(dst, "RAF KILL / HANGAR", 36, 31, 25, amber)
-	label(dst, fmt.Sprintf("NEXT SORTIE: SECTOR %02d / %02d", ship.Stage, sim.StageCount), 36, 64, 13, cyan)
-	drawLabel(dst, fmt.Sprintf("%d CR", ship.Credits), 603, 41, 22, paper, text.AlignEnd)
-	for tabIndex, name := range shopTabs {
-		tabX := float32(20 + tabIndex*86)
-		fill := panelColor
-		ink := subdued
-		if tabIndex == tab {
-			fill = color.NRGBA{44, 54, 75, 255}
-			ink = amber
-			rect(dst, tabX, 101, 83, 2, amber)
-		}
-		rect(dst, tabX, 103, 83, 29, fill)
-		centered(dst, name, float64(tabX)+41, 109, 14, ink)
-	}
-	panel(dst, 20, 145, 393, 233)
-	for rowIndex, row := range shopRows(ship, tab) {
-		rowY := float32(159 + rowIndex*40)
-		ink := paper
-		if !row.available {
-			ink = subdued
-		}
-		if rowIndex == selected {
-			rect(dst, 32, rowY, 369, 37, color.RGBA{44, 54, 75, 255})
-			rect(dst, 32, rowY, 3, 37, amber)
-			if row.available {
-				ink = amber
-			}
-		}
-		label(dst, row.name, 43, float64(rowY)+8, 17, ink)
-		drawLabel(dst, row.detail, 388, float64(rowY)+9, 14, ink, text.AlignEnd)
-	}
-	panel(dst, 425, 145, 195, 233)
-	centered(dst, fmt.Sprintf("HULL / MK %d", ship.Rank), 522, 159, 15, cyan)
-	session.art.sprites.DrawShip(dst, ship.Rank, (tick/18%9-4)/2, sim.Point{Horizontal: 522, Vertical: 245}, 1.7)
-	bar(dst, 445, 298, 155, ship.Life, ship.MaxLife(), red)
-	bar(dst, 445, 317, 155, ship.Shield, ship.MaxShield(), cyan)
-	centered(dst, fmt.Sprintf("%d / %d GUN BANKS", equipped(ship.Guns[:]), ship.Slots()), 522, 340, 12, paper)
-	panel(dst, 20, 390, 600, 69)
-	label(dst, status, 34, 399, 14, amber)
-	if session.notice != "" {
-		drawLabel(dst, session.notice, 607, 399, 13, red, text.AlignEnd)
-	}
-	label(dst, "← / →  BANK   ENTER  BUY   DEL  SELL   L  LAUNCH   ESC  BACK", 34, 432, 13, paper)
-}
-
-func equipped(guns []int) int {
-	count := 0
-	for _, id := range guns {
-		if id != 0 {
-			count++
-		}
-	}
-	return count
 }
 
 func bar(dst *ebiten.Image, posX, posY, width float32, value, maxValue int, fill color.Color) {

@@ -54,6 +54,9 @@ func Archive(src []byte) ([]Object, error) {
 			return nil, err
 		}
 	}
+	if len(src) >= 4 && string(src[:4]) == "slh." {
+		src = src[4:] // Allegro's uncompressed packfile header.
+	}
 	if len(src) < 8 || string(src[:4]) != "ALL." {
 		return nil, fmt.Errorf("not an Allegro datafile")
 	}
