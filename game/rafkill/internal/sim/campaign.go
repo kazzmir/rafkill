@@ -192,7 +192,8 @@ func (ship *Ship) BuyWeapon(index int) bool {
 		ship.Power[index]++
 	case weapon.Slot < 5:
 		if old := ship.Guns[weapon.Slot]; old != 0 {
-			ship.Power[old-1] = 0
+			// Like the original shop, charge full price before crediting the trade-in.
+			ship.creditWeaponSale(old - 1)
 		}
 		ship.Guns[weapon.Slot] = index + 1
 	default:
@@ -210,8 +211,7 @@ func (ship *Ship) SellWeapon(index int) bool {
 	if !ship.Equipped(index) || Weapons[index].Slot == 0 {
 		return false
 	}
-	ship.Credits += Weapons[index].Price * (ship.Power[index] + 1) / 2
-	ship.Power[index] = 0
+	ship.creditWeaponSale(index)
 	for slot, id := range ship.Guns {
 		if id == index+1 {
 			ship.Guns[slot] = 0
@@ -223,6 +223,11 @@ func (ship *Ship) SellWeapon(index int) bool {
 		}
 	}
 	return true
+}
+
+func (ship *Ship) creditWeaponSale(index int) {
+	ship.Credits += Weapons[index].Price * (ship.Power[index] + 1) / 2
+	ship.Power[index] = 0
 }
 
 func (ship Ship) HullCost() int {
