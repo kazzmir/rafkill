@@ -1,7 +1,6 @@
 package main
 
 import (
-	"bytes"
 	"fmt"
 	"image/color"
 	"io"
@@ -29,14 +28,14 @@ const (
 )
 
 const (
-	menuSelectSFX = 0 // INTRO_MENU_SELECT in data/sound.h
-	warningSFX    = 2
-	boomSFX       = 3
-	shotSFX       = 6
-	healthSFX     = 7
-	hitSFX        = 8
-	powerSFX      = 10
-	sustainSFX    = 11 // SND_SUSTAIN in data/sound.h
+	menuSelectSFX = "000_INTRO_MENU_SELECT.ogg"
+	warningSFX    = "002_SND_CODE_RED.ogg"
+	boomSFX       = "003_SND_EXPLODE_1.ogg"
+	shotSFX       = "006_SND_GUN_1.ogg"
+	healthSFX     = "007_SND_HEALTH.ogg"
+	hitSFX        = "008_SND_HULL_COLLIDE.ogg"
+	powerSFX      = "010_SND_POWER.ogg"
+	sustainSFX    = "011_SND_SUSTAIN.ogg"
 )
 
 type art struct {
@@ -98,7 +97,7 @@ func (artwork *art) background(stage int) (*ebiten.Image, error) {
 
 type mixer struct {
 	ctx          *audio.Context
-	clips        [][]byte
+	clips        map[string][]byte
 	voices       []*audio.Player
 	music        *audio.Player
 	missionMusic string
@@ -111,28 +110,17 @@ func loadMixer(disabled bool) (*mixer, error) {
 	if disabled {
 		return sound, nil
 	}
-	contents, err := data.Files.ReadFile("data/sound.dat")
+	clips, err := assets.Sounds(data.Files, tracker.SampleRate)
 	if err != nil {
 		return nil, err
 	}
-	objects, err := assets.Archive(contents)
-	if err != nil {
-		return nil, err
-	}
-	sound.ctx = audio.NewContext(tracker.SampleRate)
-	sound.clips = make([][]byte, len(objects))
-	for index, obj := range objects {
-		if obj.Kind == "SAMP" {
-			pcm, hz, err := assets.Sample(obj.Data)
-			if err != nil {
-				return nil, err
-			}
-			sound.clips[index], err = io.ReadAll(audio.ResampleReader(bytes.NewReader(pcm), int64(len(pcm)), hz, tracker.SampleRate))
-			if err != nil {
-				return nil, err
-			}
+	for _, name := range []string{menuSelectSFX, warningSFX, boomSFX, shotSFX, healthSFX, hitSFX, powerSFX, sustainSFX} {
+		if len(clips[name]) == 0 {
+			return nil, fmt.Errorf("missing sound effect %s", name)
 		}
 	}
+	sound.clips = clips
+	sound.ctx = audio.NewContext(tracker.SampleRate)
 	return sound, nil
 }
 
@@ -142,7 +130,7 @@ func (sound *mixer) menuSelectionChanged(previous, selected int) {
 	}
 }
 
-func (sound *mixer) play(id int, volume float64) {
+func (sound *mixer) play(name string, volume float64) {
 	if sound.muted {
 		return
 	}
@@ -158,7 +146,7 @@ func (sound *mixer) play(id int, volume float64) {
 	if len(sound.voices) >= 16 {
 		return
 	}
-	voice := sound.ctx.NewPlayerFromBytes(sound.clips[id])
+	voice := sound.ctx.NewPlayerFromBytes(sound.clips[name])
 	voice.SetVolume(volume)
 	voice.Play()
 	sound.voices = append(sound.voices, voice)

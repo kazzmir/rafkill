@@ -17,18 +17,6 @@ func TestOriginalAssets(test *testing.T) {
 		}
 		return contents
 	}
-	objects, err := Archive(read("sound.dat"))
-	if err != nil {
-		test.Fatal(err)
-	}
-	for index, obj := range objects {
-		if obj.Kind == "SAMP" {
-			pcm, hz, err := Sample(obj.Data)
-			if err != nil || len(pcm) == 0 || hz < 8000 {
-				test.Fatalf("sound %d: %v", index, err)
-			}
-		}
-	}
 	for _, name := range []string{"logosmoot.pcx", "buy-menu.pcx", "buy-scene.pcx"} {
 		img, err := PCX(read(name))
 		if err != nil {
@@ -46,15 +34,13 @@ func TestOriginalAssets(test *testing.T) {
 }
 
 func TestTruncatedAssets(test *testing.T) {
-	for _, name := range []string{"fonts.dat", "sound.dat"} {
-		contents, err := data.Files.ReadFile("data/" + name)
-		if err != nil {
-			test.Fatal(err)
-		}
-		for _, size := range []int{0, 4, 50, len(contents) / 2} {
-			if _, err := Archive(contents[:size]); err == nil {
-				test.Fatalf("accepted %d bytes of %s", size, name)
-			}
+	contents, err := data.Files.ReadFile("data/fonts.dat")
+	if err != nil {
+		test.Fatal(err)
+	}
+	for _, size := range []int{0, 4, 50, len(contents) / 2} {
+		if _, err := Archive(contents[:size]); err == nil {
+			test.Fatalf("accepted %d bytes of fonts.dat", size)
 		}
 	}
 	if _, err := PCK([]byte{3}, color.RGBA{}, color.RGBA{}); err == nil {

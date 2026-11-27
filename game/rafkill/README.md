@@ -8,7 +8,7 @@ go run ./game/rafkill
 go build -o /tmp/rafkill-go ./game/rafkill
 ```
 
-The executable embeds the entire `data/` directory and the bundled soundtrack. Sprites load directly from PNG files in `data/graphics/` via the embedded filesystem. It can run from any directory and does not need Allegro or the C++ build. On Debian/Ubuntu, install the Ebitengine build prerequisites with:
+The executable embeds the entire `data/` directory and the bundled soundtrack. Sprites and sound effects load directly from `data/graphics/` PNGs and `data/sound/` Ogg/Vorbis files via the embedded filesystem. It can run from any directory and does not need Allegro or the C++ build. On Debian/Ubuntu, install the Ebitengine build prerequisites with:
 
 ```sh
 sudo apt install gcc libc6-dev libasound2-dev libgl1-mesa-dev \
@@ -37,9 +37,11 @@ On **Normal**, **Hard**, and **Ace**, the battlefield is 50% wider than the wind
 
 Run `go run ./game/rafkill/test/guns` to try all 20 weapons on the starter ship without starting a campaign. **Q/E** select the previous/next gun, **A/S** raise/lower power, **arrow keys** steer, and **Space/Enter** fire. Press **T** to toggle practice targets, or **Esc/Caps Lock** to quit.
 
-## Sprite assets
+## Extracted assets
 
 The PNG filenames retain the original sprite indices and names. The legacy `data/raptor.dat` and `data/raptor.h` have been removed, so the C++ edition no longer builds and runs from this checkout. If you need to regenerate the PNGs, pass a copy of the old archive to `go run ./game/rafkill/tools/extract-graphics -input /path/to/raptor.dat`.
+
+The original sound archive and its index header have also been removed. To regenerate the sound effects from an archived copy, install FFmpeg with `libvorbis` support and run `go run ./game/rafkill/tools/extract-sound -input /path/to/sound.dat`. FFmpeg is not needed to build or run the game.
 
 ## Implementation
 
