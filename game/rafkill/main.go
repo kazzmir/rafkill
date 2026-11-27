@@ -214,7 +214,6 @@ func (session *game) fly(yield coroutine.YieldFunc, ship sim.Ship) (sim.Ship, bo
 		defer world.Deallocate()
 	}
 	session.audio.missionSong()
-	session.audio.play(fightSFX, .4)
 	pause := false
 	session.draw = func(dst *ebiten.Image) { session.drawFlight(dst, world, bg, flight, pause) }
 	for {

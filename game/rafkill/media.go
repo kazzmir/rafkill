@@ -32,7 +32,6 @@ const (
 	menuSelectSFX = 0 // INTRO_MENU_SELECT in data/sound.h
 	warningSFX    = 2
 	boomSFX       = 3
-	fightSFX      = 5
 	shotSFX       = 6
 	healthSFX     = 7
 	hitSFX        = 8
