@@ -81,7 +81,6 @@ func OpenFile(path string) (io.Reader, error) {
 
 func openModule(name string, contents []byte) (io.Reader, error) {
 	source := bytes.NewReader(contents)
-	logger := log.New(io.Discard, "", 0)
 	var restart func() io.Reader
 	switch strings.ToLower(filepath.Ext(name)) {
 	case ".mod":
@@ -91,13 +90,13 @@ func openModule(name string, contents []byte) (io.Reader, error) {
 		}
 		restart = func() io.Reader { return mod.MakePlayer(module, SampleRate).RenderToPCM() }
 	case ".s3m":
-		module, err := s3m.Load(source, logger)
+		module, err := s3m.Load(source)
 		if err != nil {
 			return nil, fmt.Errorf("%s: %w", name, err)
 		}
 		restart = func() io.Reader { return s3m.MakePlayer(module, SampleRate).RenderToPCM() }
 	case ".xm":
-		module, err := xm.Load(source, logger)
+		module, err := xm.Load(source)
 		if err != nil {
 			return nil, fmt.Errorf("%s: %w", name, err)
 		}
